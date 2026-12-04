@@ -669,11 +669,8 @@ function goView(name){
   if (name==='Account') { /* static form, nothing to load */ }
 }
 
-/* ---------- large-file upload engine (multipart, direct to object storage) ---------- */
+/* ---------- large-file upload engine (authenticated GridFS chunks) ---------- */
 const MIN_PART_SIZE = 64 * 1024 * 1024;   // 64 MB chunks (grows automatically for huge files)
-const PART_CONCURRENCY = 4;               // chunks uploading in parallel
-const MAX_PART_RETRIES = 5;
-
 // Uploads one chunk straight to storage with live progress. Resolves with the chunk's ETag.
 function putChunk(url, blob, onProgress){
   return new Promise((resolve, reject) => {
@@ -763,13 +760,12 @@ async function loadCourses(){
     `).join('');
   } catch(err){ list.innerHTML = `<div class="msg err">${err.message}</div>`; }
 }
-// The backend returns a short-lived signed URL; the browser streams the file straight
-// to disk, so file size is no longer limited by browser memory.
+// Downloads are authorized by the API and streamed from GridFS.
 async function downloadCourse(id){
   try {
     const result = await api('/courses/' + id + '/download-url');
     if (result.legacy) {
-      // Backward compatibility for older GridFS materials; new R2 files stream directly.
+      // GridFS files are streamed through the authenticated API.
       const response = await fetch(API_BASE + result.downloadPath.replace('/api', ''), {
         headers: authToken ? { Authorization: 'Bearer ' + authToken } : {}
       });
@@ -777,7 +773,7 @@ async function downloadCourse(id){
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = objectUrl; a.download = 'course-material';
+      a.href = objectUrl; a.download = result.fileName || 'course-material';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
       return;
