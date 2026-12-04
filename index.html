@@ -321,6 +321,22 @@
           <div class="field"><label>Password</label><input type="password" id="loginPassword" required></div>
           <button class="btn-primary" type="submit">Enter the academy</button>
           <div id="loginMsg"></div>
+          <div style="text-align:right; margin-top:9px;"><button type="button" class="btn-outline" style="border:0; padding:4px 0;" onclick="showPasswordRecovery()">Forgot password?</button></div>
+        </form>
+        <form id="forgotPasswordForm" class="hidden" onsubmit="return requestPasswordReset(event)">
+          <h3 style="margin-top:0;">Reset your password</h3>
+          <p class="small">Enter the email on your Elevar account. We’ll send a 6-digit code to your registered phone number.</p>
+          <div class="field"><label>Account email</label><input type="email" id="resetEmail" required></div>
+          <button class="btn-primary" type="submit">Send reset code</button>
+          <div id="forgotMsg"></div>
+          <div id="resetCompleteFields" class="hidden" style="margin-top:14px;">
+            <div class="field"><label>6-digit SMS code</label><input type="text" id="resetCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
+            <div class="field"><label>New password (at least 8 characters)</label><input type="password" id="resetNewPassword" minlength="8" required></div>
+            <div class="field"><label>Confirm new password</label><input type="password" id="resetConfirmPassword" minlength="8" required></div>
+            <button class="btn-primary" type="button" onclick="completePasswordReset()">Set new password</button>
+            <div id="resetCompleteMsg"></div>
+          </div>
+          <div style="margin-top:10px;"><button type="button" class="btn-outline" onclick="hidePasswordRecovery()">Back to login</button></div>
         </form>
 
         <!-- REGISTER -->
@@ -564,6 +580,45 @@ function formatSize(bytes){
 }
 
 /* ---------- auth ---------- */
+function showPasswordRecovery(){
+  document.getElementById('loginForm').classList.add('hidden');
+  document.getElementById('forgotPasswordForm').classList.remove('hidden');
+  document.getElementById('resetEmail').value = document.getElementById('loginEmail').value || '';
+}
+function hidePasswordRecovery(){
+  document.getElementById('forgotPasswordForm').classList.add('hidden');
+  document.getElementById('loginForm').classList.remove('hidden');
+}
+async function requestPasswordReset(event){
+  event.preventDefault();
+  const email=document.getElementById('resetEmail').value.trim();
+  try{
+    const data=await fetch(API_BASE+'/auth/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+    const result=await data.json();
+    if(!data.ok) throw new Error(result.error||'Could not request a reset code');
+    showMsg('forgotMsg',result.message,true);
+    document.getElementById('resetCompleteFields').classList.remove('hidden');
+  }catch(err){showMsg('forgotMsg',err.message);}
+  return false;
+}
+async function completePasswordReset(){
+  const email=document.getElementById('resetEmail').value.trim();
+  const code=document.getElementById('resetCode').value.trim();
+  const password=document.getElementById('resetNewPassword').value;
+  const confirmPassword=document.getElementById('resetConfirmPassword').value;
+  if(password.length<8){showMsg('resetCompleteMsg','Use at least 8 characters.');return;}
+  if(password!==confirmPassword){showMsg('resetCompleteMsg','Passwords do not match.');return;}
+  try{
+    const response=await fetch(API_BASE+'/auth/reset-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,code,newPassword:password})});
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||'Password reset failed');
+    showMsg('resetCompleteMsg',data.message,true);
+    document.getElementById('resetCode').value='';
+    document.getElementById('resetNewPassword').value='';
+    document.getElementById('resetConfirmPassword').value='';
+    setTimeout(hidePasswordRecovery,1800);
+  }catch(err){showMsg('resetCompleteMsg',err.message);}
+}
 async function handleLogin(e){
   e.preventDefault();
   try {
@@ -1210,7 +1265,7 @@ async function resetStudentPassword(userId){
   if (!pw || pw.length < 6){ showMsg('emsg-'+userId, 'Password must be at least 6 characters.'); return; }
   try {
     const data = await api('/auth/reset-password/'+userId, { method:'POST', body: JSON.stringify({ newPassword: pw, notifyBySms: sms }) });
-    showMsg('emsg-'+userId, data.message + (sms ? ' — sent by SMS.' : ''), true);
+    showMsg('emsg-'+userId, data.message + (data.temporaryPassword ? ' Temporary password: ' + data.temporaryPassword : ''), true);
     document.getElementById('rpw-'+userId).value = '';
   } catch(err){ showMsg('emsg-'+userId, err.message); }
 }
