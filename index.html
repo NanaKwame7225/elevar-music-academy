@@ -779,9 +779,23 @@ async function loadCourses(){
 // to disk, so file size is no longer limited by browser memory.
 async function downloadCourse(id){
   try {
-    const { url } = await api('/courses/' + id + '/download-url');
+    const result = await api('/courses/' + id + '/download-url');
+    if (result.legacy) {
+      // Backward compatibility for older GridFS materials; new R2 files stream directly.
+      const response = await fetch(API_BASE + result.downloadPath.replace('/api', ''), {
+        headers: authToken ? { Authorization: 'Bearer ' + authToken } : {}
+      });
+      if (!response.ok) throw new Error('Could not download this older course file');
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl; a.download = 'course-material';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      return;
+    }
     const a = document.createElement('a');
-    a.href = url; a.download = '';
+    a.href = result.url; a.download = '';
     document.body.appendChild(a); a.click(); a.remove();
   } catch(err){ alert(err.message); }
 }
