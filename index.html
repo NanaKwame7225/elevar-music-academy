@@ -967,22 +967,37 @@ async function submitExam(e, examId){
   e.preventDefault();
   const form = e.target;
   const answers = [];
-  const fd = new FormData();
+  const selectedFiles = [];
   openExamData.questions.forEach(q => {
     if (q.type === 'mcq'){
       const checked = form.querySelector(`input[name="q_${q._id}"]:checked`);
       answers.push({ questionId: q._id, selectedIndex: checked ? Number(checked.value) : null });
     } else {
       const fileInput = form.querySelector(`input[name="file_${q._id}"]`);
-      if (fileInput && fileInput.files[0]) fd.append(q._id, fileInput.files[0]);
+      if (fileInput && fileInput.files[0]) selectedFiles.push({ questionId: q._id, file: fileInput.files[0] });
     }
   });
-  fd.append('answers', JSON.stringify(answers));
   try {
-    await api('/exams/' + examId + '/submit', { method:'POST', body: fd });
+    const fileAnswers = [];
+    uploadsInFlight++;
+    for (let i = 0; i < selectedFiles.length; i++) {
+      const item = selectedFiles[i];
+      showMsg('examSubmitMsg-'+examId, 'Uploading answer file ' + (i+1) + ' of ' + selectedFiles.length + '…', true);
+      const uploaded = await uploadLargeFile(item.file, {
+        kind: 'exam-answer', examId, questionId: item.questionId
+      }, frac => {
+        const el = document.getElementById('examSubmitMsg-'+examId);
+        if (el) el.textContent = 'Uploading ' + item.file.name + ': ' + (frac * 100).toFixed(0) + '%';
+      });
+      fileAnswers.push(uploaded.fileRef);
+    }
+    await api('/exams/' + examId + '/submit', {
+      method:'POST', body: JSON.stringify({ answers, fileAnswers })
+    });
     showMsg('examSubmitMsg-'+examId, 'Submitted! Check My Grades for your result.', true);
     setTimeout(loadExams, 1200);
   } catch(err){ showMsg('examSubmitMsg-'+examId, err.message); }
+  finally { if (uploadsInFlight > 0) uploadsInFlight--; }
   return false;
 }
 
