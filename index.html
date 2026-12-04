@@ -8,28 +8,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
   /* ============ DESIGN TOKENS ============
-     Palette taken from the Elevar Music Academy crest logo:
-       Curtain      : deep charcoal-navy — the logo's backdrop (main dark ground)
-       Curtain-deep : near-black shadow tone from the logo
-       Metallic     : periwinkle-blue of the lettering (primary accent)
-       Metallic-br  : bright blue-white highlight on the lettering
-       Gold         : academy gold (secondary accent, badges, CTAs)
-       Green        : academy green (secondary accent)
-       Ivory        : soft off-white for cards/panels
-       Ink          : near-black text on ivory
-
+     Palette taken from the Elevar Music Academy crest logo.
      ALL of these can be overridden at runtime from the manager's Appearance panel
-     (saved to the database and re-applied on load) — see applyTheme() in the script.
-     Editing them here just changes the built-in defaults.
+     (saved to the database and re-applied on load) — see setThemeVars() in the script.
   */
   :root{
-    --curtain: #1B1D2A;         /* logo charcoal-navy */
-    --curtain-deep: #101119;    /* logo deep shadow */
-    --metallic: #ADC1FC;        /* logo metallic blue */
-    --metallic-bright: #DAE1FF; /* logo bright highlight */
-    --gold: #C9A24B;            /* academy gold */
+    --curtain: #1B1D2A;
+    --curtain-deep: #101119;
+    --metallic: #ADC1FC;
+    --metallic-bright: #DAE1FF;
+    --gold: #C9A24B;
     --gold-bright: #E4C06E;
-    --green: #2E7D5B;           /* academy green */
+    --green: #2E7D5B;
     --green-bright: #3FA576;
     --ivory: #F4F3F7;
     --ivory-dim: #E5E4EC;
@@ -37,13 +27,9 @@
     --ink-soft: #565766;
     --danger: #C0453B;
 
-    /* Semantic aliases — the rest of the CSS uses these, so re-theming only
-       needs to repoint them at whichever base color the academy prefers. */
-    --accent: var(--gold);              /* primary CTA / highlight accent */
+    --accent: var(--gold);
     --accent-bright: var(--gold-bright);
 
-    /* Back-compat aliases: existing rules reference --brass / --patina.
-       They now resolve to the academy accent colours. */
     --brass: var(--accent);
     --brass-bright: var(--accent-bright);
     --patina: var(--green);
@@ -64,19 +50,13 @@
   h1,h2,h3,.serif{ font-family: var(--serif); font-weight:600; }
   a{ color: inherit; }
   button{ font-family: var(--sans); cursor:pointer; }
+  button:disabled{ opacity:0.55; cursor:not-allowed; }
   ::selection{ background: var(--brass); color: var(--curtain-deep); }
   :focus-visible{ outline: 2px solid var(--brass); outline-offset: 2px; }
 
   /* ---------- Staff-line signature motif ---------- */
-  .staff{
-    position:relative;
-    height: 74px;
-    margin: 0 auto;
-  }
-  .staff .line{
-    position:absolute; left:0; right:0; height:1px;
-    background: rgba(242,236,220,0.28);
-  }
+  .staff{ position:relative; height: 74px; margin: 0 auto; }
+  .staff .line{ position:absolute; left:0; right:0; height:1px; background: rgba(242,236,220,0.28); }
   .staff .line:nth-child(1){ top:0; }
   .staff .line:nth-child(2){ top:18px; }
   .staff .line:nth-child(3){ top:36px; }
@@ -113,20 +93,14 @@
     padding: 0 20px;
   }
   .top-inner{ max-width:1120px; margin:0 auto; }
-  .brandrow{
-    display:flex; align-items:center; justify-content:space-between;
-    padding: 18px 0 6px;
-  }
+  .brandrow{ display:flex; align-items:center; justify-content:space-between; padding: 18px 0 6px; }
   .brand{ display:flex; align-items:center; gap:12px; }
   .brand-mark{
     height:44px; width:auto; display:flex; align-items:center; justify-content:center;
-    /* fallback ring shown only if no logo image is set */
     font-family:var(--serif); font-style:italic; color:var(--metallic-bright); font-size:19px;
   }
   .brand-mark img{ height:44px; width:auto; display:block; border-radius:6px; }
-  .brand-mark.fallback{
-    width:38px; height:38px; border:1.5px solid var(--accent); border-radius:50%;
-  }
+  .brand-mark.fallback{ width:38px; height:38px; border:1.5px solid var(--accent); border-radius:50%; }
   .brand-name{ font-size:1.28rem; letter-spacing:0.3px; }
   .brand-tag{ font-family:var(--mono); font-size:10.5px; letter-spacing:2.5px; text-transform:uppercase; color:var(--brass-bright); opacity:0.85; }
   #userbox{ display:flex; align-items:center; gap:14px; font-size:14px; }
@@ -245,6 +219,10 @@
   .score-big{ font-family:var(--serif); font-size:2.1rem; color: var(--curtain); }
   .score-big.pending{ color: var(--danger); font-size:1rem; font-family:var(--mono); }
 
+  /* ---------- Large-file upload progress ---------- */
+  .progress-track{ height:8px; background: var(--ivory-dim); border-radius:4px; overflow:hidden; }
+  .progress-bar{ height:100%; width:0; background: var(--accent); transition: width .2s; }
+
   footer.foot{
     text-align:center; padding: 30px 20px 50px; color: var(--ink-soft); font-size:12.5px;
   }
@@ -345,6 +323,7 @@
     </div>
     <div id="managerUploadBox" class="card hidden">
       <h3>Upload new material</h3>
+      <p class="small">Any file type (audio, video, documents, archives…) and any size. Large files upload in chunks directly to storage — keep this tab open until it finishes.</p>
       <form onsubmit="return uploadCourse(event)">
         <div class="qbuilder-item" style="background:none; border:none; padding:0;">
           <div class="row2">
@@ -367,7 +346,11 @@
           </div>
           <div class="field"><label>Description</label><textarea id="courseDesc"></textarea></div>
         </div>
-        <button class="btn-brass" type="submit">Upload material</button>
+        <div id="uploadProgressWrap" class="hidden" style="margin:10px 0;">
+          <div class="progress-track"><div id="uploadProgressBar" class="progress-bar"></div></div>
+          <div id="uploadProgressText" class="small" style="margin-top:4px;"></div>
+        </div>
+        <button class="btn-brass" type="submit" id="courseUploadBtn">Upload material</button>
         <div id="courseUploadMsg"></div>
       </form>
     </div>
@@ -500,7 +483,7 @@
 
 <script>
 // ============ CONFIG ============
-// Set this to your deployed Render backend URL, e.g.:
+// Set this to your deployed backend URL, e.g.:
 // https://elevar-backend.onrender.com/api
 const API_BASE = 'https://elevar-backend.onrender.com/api';
 
@@ -529,6 +512,12 @@ function switchTab(tab){
   document.getElementById('tabRegisterBtn').classList.toggle('active', tab==='register');
   document.getElementById('loginForm').classList.toggle('hidden', tab!=='login');
   document.getElementById('registerForm').classList.toggle('hidden', tab!=='register');
+}
+function formatSize(bytes){
+  if (bytes >= 1024**4) return (bytes/1024**4).toFixed(2) + ' TB';
+  if (bytes >= 1024**3) return (bytes/1024**3).toFixed(2) + ' GB';
+  if (bytes >= 1024**2) return (bytes/1024**2).toFixed(1) + ' MB';
+  return Math.max(1, Math.round(bytes/1024)) + ' KB';
 }
 
 /* ---------- auth ---------- */
@@ -637,6 +626,89 @@ function goView(name){
   if (name==='Account') { /* static form, nothing to load */ }
 }
 
+/* ---------- large-file upload engine (multipart, direct to object storage) ---------- */
+const MIN_PART_SIZE = 64 * 1024 * 1024;   // 64 MB chunks (grows automatically for huge files)
+const PART_CONCURRENCY = 4;               // chunks uploading in parallel
+const MAX_PART_RETRIES = 5;
+
+// Uploads one chunk straight to storage with live progress. Resolves with the chunk's ETag.
+function putChunk(url, blob, onProgress){
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', url);
+    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded); };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300){
+        const etag = xhr.getResponseHeader('ETag');
+        etag ? resolve(etag) : reject(new Error('Storage did not return an ETag (check bucket CORS ExposeHeaders)'));
+      } else reject(new Error('Chunk upload failed (' + xhr.status + ')'));
+    };
+    xhr.onerror = () => reject(new Error('Network error during upload'));
+    xhr.send(blob);
+  });
+}
+
+// meta = { kind, title, description, level, instrument, ... } — passed to the backend on init.
+// onProgress receives a fraction between 0 and 1.
+async function uploadLargeFile(file, meta, onProgress){
+  const init = await api('/uploads/init', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...meta,
+      fileName: file.name,
+      fileSize: file.size,
+      contentType: file.type || 'application/octet-stream'
+    })
+  });
+  const uploadId = init.uploadId;
+
+  // S3-compatible storage allows at most 10,000 parts, so grow the chunk size for huge files
+  const partSize = Math.max(MIN_PART_SIZE, Math.ceil(file.size / 9000));
+  const totalParts = Math.max(1, Math.ceil(file.size / partSize));
+  const parts = new Array(totalParts);
+  const loaded = new Array(totalParts).fill(0);
+  let next = 0, failed = false;
+  const report = () => onProgress(Math.min(1, loaded.reduce((a,b) => a+b, 0) / Math.max(1, file.size)));
+
+  async function uploadPart(i){
+    const blob = file.slice(i * partSize, Math.min(file.size, (i+1) * partSize));
+    for (let attempt = 1; attempt <= MAX_PART_RETRIES; attempt++){
+      try {
+        // fresh signed URL per attempt, so retries and long uploads never use an expired link
+        const { url } = await api('/uploads/part-url', {
+          method: 'POST', body: JSON.stringify({ uploadId, partNumber: i + 1 })
+        });
+        const etag = await putChunk(url, blob, n => { loaded[i] = n; report(); });
+        parts[i] = { PartNumber: i + 1, ETag: etag };
+        loaded[i] = blob.size; report();
+        return;
+      } catch(err){
+        loaded[i] = 0;
+        if (attempt === MAX_PART_RETRIES || failed) throw err;
+        await new Promise(r => setTimeout(r, attempt * attempt * 1000)); // backoff, retry this chunk only
+      }
+    }
+  }
+  async function worker(){
+    while (!failed && next < totalParts){ await uploadPart(next++); }
+  }
+
+  try {
+    await Promise.all(Array.from({ length: Math.min(PART_CONCURRENCY, totalParts) }, worker));
+  } catch(err){
+    failed = true;
+    api('/uploads/abort', { method:'POST', body: JSON.stringify({ uploadId }) }).catch(()=>{});
+    throw err;
+  }
+  return api('/uploads/complete', { method:'POST', body: JSON.stringify({ uploadId, parts }) });
+}
+
+// Warn the manager if they try to close the tab mid-upload
+let uploadsInFlight = 0;
+window.addEventListener('beforeunload', e => {
+  if (uploadsInFlight > 0){ e.preventDefault(); e.returnValue = ''; }
+});
+
 /* ---------- courses ---------- */
 async function loadCourses(){
   const list = document.getElementById('coursesList');
@@ -650,7 +722,7 @@ async function loadCourses(){
           <h3>${c.title}</h3>
           <span class="badge level">${c.level}</span><span class="badge instrument">${c.instrument}</span>
           <div class="meta">${c.description || ''}</div>
-          <div class="meta">${c.fileName} · ${(c.fileSize/1024).toFixed(0)} KB</div>
+          <div class="meta">${c.fileName} · ${formatSize(c.fileSize)}</div>
         </div>
         <div style="display:flex; gap:8px;">
           <button class="btn-brass" onclick="downloadCourse('${c._id}')">Download</button>
@@ -660,16 +732,15 @@ async function loadCourses(){
     `).join('');
   } catch(err){ list.innerHTML = `<div class="msg err">${err.message}</div>`; }
 }
+// The backend returns a short-lived signed URL; the browser streams the file straight
+// to disk, so file size is no longer limited by browser memory.
 async function downloadCourse(id){
-  const res = await fetch(API_BASE + '/courses/' + id + '/download', { headers: { 'Authorization': 'Bearer ' + authToken } });
-  if (!res.ok){ alert('Could not download file'); return; }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const disposition = res.headers.get('Content-Disposition') || '';
-  const match = disposition.match(/filename="(.+)"/);
-  a.href = url; a.download = match ? match[1] : 'download';
-  document.body.appendChild(a); a.click(); a.remove();
+  try {
+    const { url } = await api('/courses/' + id + '/download-url');
+    const a = document.createElement('a');
+    a.href = url; a.download = '';
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch(err){ alert(err.message); }
 }
 async function deleteCourse(id){
   if (!confirm('Delete this course material?')) return;
@@ -678,18 +749,40 @@ async function deleteCourse(id){
 }
 async function uploadCourse(e){
   e.preventDefault();
-  const fd = new FormData();
-  fd.append('title', document.getElementById('courseTitle').value);
-  fd.append('description', document.getElementById('courseDesc').value);
-  fd.append('level', document.getElementById('courseLevel').value);
-  fd.append('instrument', document.getElementById('courseInstrument').value);
-  fd.append('file', document.getElementById('courseFile').files[0]);
+  const form = e.target;
+  const file = document.getElementById('courseFile').files[0];
+  if (!file) return false;
+
+  const wrap = document.getElementById('uploadProgressWrap');
+  const bar = document.getElementById('uploadProgressBar');
+  const txt = document.getElementById('uploadProgressText');
+  const btn = document.getElementById('courseUploadBtn');
+  wrap.classList.remove('hidden');
+  btn.disabled = true;
+  uploadsInFlight++;
+
   try {
-    await api('/courses', { method:'POST', body: fd });
+    await uploadLargeFile(file, {
+      kind: 'course',
+      title: document.getElementById('courseTitle').value,
+      description: document.getElementById('courseDesc').value,
+      level: document.getElementById('courseLevel').value,
+      instrument: document.getElementById('courseInstrument').value
+    }, frac => {
+      bar.style.width = (frac * 100).toFixed(1) + '%';
+      txt.textContent = (frac * 100).toFixed(1) + '% of ' + formatSize(file.size) + ' — keep this tab open';
+    });
     showMsg('courseUploadMsg', 'Uploaded — students in this level/instrument have been notified.', true);
-    e.target.reset();
+    form.reset();
     loadCourses();
-  } catch(err){ showMsg('courseUploadMsg', err.message); }
+  } catch(err){
+    showMsg('courseUploadMsg', err.message);
+  } finally {
+    uploadsInFlight--;
+    btn.disabled = false;
+    wrap.classList.add('hidden');
+    bar.style.width = '0';
+  }
   return false;
 }
 
@@ -976,7 +1069,6 @@ async function loadStudents(){
       groups[inst][lvl].push(s);
     });
 
-    // order instruments by the academy list first, then any extras
     const instOrder = [...ELEVAR_INSTRUMENTS.filter(i => groups[i]), ...Object.keys(groups).filter(i => !ELEVAR_INSTRUMENTS.includes(i))];
 
     let html = '';
@@ -1104,8 +1196,7 @@ function setThemeVars(theme){
 }
 
 // Load saved appearance for EVERYONE on page load (even logged out), so the
-// login/hero screen is branded. Logo: try the backend's stored logo, fall back
-// to the bundled default if none set.
+// login/hero screen is branded.
 async function loadAppearance(){
   try {
     const res = await fetch(API_BASE + '/settings/appearance');
@@ -1124,7 +1215,6 @@ async function loadAppearance(){
 }
 
 function loadAppearanceForm(){
-  // populate colour pickers from current computed CSS variables
   const cs = getComputedStyle(document.documentElement);
   const map = { col_curtain:'--curtain', col_curtainDeep:'--curtain-deep', col_accent:'--accent',
                 col_accentBright:'--accent-bright', col_metallic:'--metallic', col_ivory:'--ivory' };
