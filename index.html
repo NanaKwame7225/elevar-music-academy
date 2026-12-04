@@ -330,9 +330,9 @@
           <button class="btn-primary" type="submit">Send reset code</button>
           <div id="forgotMsg"></div>
           <div id="resetCompleteFields" class="hidden" style="margin-top:14px;">
-            <div class="field"><label>6-digit SMS code</label><input type="text" id="resetCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
-            <div class="field"><label>New password (at least 8 characters)</label><input type="password" id="resetNewPassword" minlength="8" required></div>
-            <div class="field"><label>Confirm new password</label><input type="password" id="resetConfirmPassword" minlength="8" required></div>
+            <div class="field"><label>6-digit SMS code</label><input type="text" id="resetCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></div>
+            <div class="field"><label>New password (at least 8 characters)</label><input type="password" id="resetNewPassword" minlength="8"></div>
+            <div class="field"><label>Confirm new password</label><input type="password" id="resetConfirmPassword" minlength="8"></div>
             <button class="btn-primary" type="button" onclick="completePasswordReset()">Set new password</button>
             <div id="resetCompleteMsg"></div>
           </div>
