@@ -226,6 +226,49 @@
   footer.foot{
     text-align:center; padding: 30px 20px 50px; color: var(--ink-soft); font-size:12.5px;
   }
+
+  /* Shared manager/student portal polish and responsive behaviour */
+  .view{ min-width:0; }
+  .navrow{ align-items:center; }
+  .navbtn{ transition:background .18s ease,color .18s ease,border-color .18s ease; }
+  .navbtn:hover{ border-color:var(--brass); color:var(--curtain); }
+  .card{ box-shadow:0 2px 10px rgba(16,17,25,.035); }
+  .card h3{ overflow-wrap:anywhere; }
+  .meta{ overflow-wrap:anywhere; }
+  .field input:focus,.field select:focus,.field textarea:focus{
+    border-color:var(--brass); outline:2px solid rgba(201,162,75,.16);
+  }
+  .progress-track{ min-width:0; }
+  @media (max-width:680px){
+    header.top{ padding:0 14px; }
+    .brandrow{ align-items:flex-start; gap:12px; padding:14px 0; flex-wrap:wrap; }
+    .brand-name{ font-size:1.05rem; }
+    .brand-tag{ font-size:9px; letter-spacing:1.5px; }
+    #userbox{ width:100%; justify-content:space-between; }
+    #userbox .who{ text-align:left; }
+    .wrap{ padding-left:14px; padding-right:14px; }
+    #appScreen{ padding-top:16px; }
+    .navrow{ display:flex; flex-wrap:nowrap; overflow-x:auto; padding:2px 0 10px; margin:0 -2px 18px; scrollbar-width:thin; }
+    .navbtn{ flex:0 0 auto; white-space:nowrap; padding:9px 13px; }
+    .panel-title{ align-items:flex-start; }
+    .panel-title h2{ font-size:1.3rem; }
+    .card{ padding:15px; }
+    .card-row{ flex-direction:column; }
+    .card-row>div:last-child{ width:100%; }
+    .card-row>div:last-child button{ flex:1; }
+    .row2{ display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:0 !important; }
+    .hero{ padding:28px 14px 0 !important; }
+    .hero-inner{ gap:22px !important; }
+    .authcard{ padding:22px 18px; }
+    .rolepick{ gap:6px; }
+    .rolepick label{ font-size:12px; }
+    .field input,.field select,.field textarea{ min-height:42px; }
+    .qbuilder-item{ padding:12px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{ scroll-behavior:auto !important; transition:none !important; }
+  }
+
 </style>
 </head>
 <body>
@@ -663,7 +706,7 @@ async function uploadLargeFile(file, meta, onProgress){
   const uploadId = init.uploadId;
 
   // S3-compatible storage allows at most 10,000 parts, so grow the chunk size for huge files
-  const partSize = Math.max(MIN_PART_SIZE, Math.ceil(file.size / 9000));
+  const partSize = Math.max(MIN_PART_SIZE, Math.ceil(file.size / 10000));
   const totalParts = Math.max(1, Math.ceil(file.size / partSize));
   const parts = new Array(totalParts);
   const loaded = new Array(totalParts).fill(0);
@@ -736,9 +779,23 @@ async function loadCourses(){
 // to disk, so file size is no longer limited by browser memory.
 async function downloadCourse(id){
   try {
-    const { url } = await api('/courses/' + id + '/download-url');
+    const result = await api('/courses/' + id + '/download-url');
+    if (result.legacy) {
+      // Backward compatibility for older GridFS materials; new R2 files stream directly.
+      const response = await fetch(API_BASE + result.downloadPath.replace('/api', ''), {
+        headers: authToken ? { Authorization: 'Bearer ' + authToken } : {}
+      });
+      if (!response.ok) throw new Error('Could not download this older course file');
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl; a.download = 'course-material';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      return;
+    }
     const a = document.createElement('a');
-    a.href = url; a.download = '';
+    a.href = result.url; a.download = '';
     document.body.appendChild(a); a.click(); a.remove();
   } catch(err){ alert(err.message); }
 }
@@ -910,22 +967,37 @@ async function submitExam(e, examId){
   e.preventDefault();
   const form = e.target;
   const answers = [];
-  const fd = new FormData();
+  const selectedFiles = [];
   openExamData.questions.forEach(q => {
     if (q.type === 'mcq'){
       const checked = form.querySelector(`input[name="q_${q._id}"]:checked`);
       answers.push({ questionId: q._id, selectedIndex: checked ? Number(checked.value) : null });
     } else {
       const fileInput = form.querySelector(`input[name="file_${q._id}"]`);
-      if (fileInput && fileInput.files[0]) fd.append(q._id, fileInput.files[0]);
+      if (fileInput && fileInput.files[0]) selectedFiles.push({ questionId: q._id, file: fileInput.files[0] });
     }
   });
-  fd.append('answers', JSON.stringify(answers));
   try {
-    await api('/exams/' + examId + '/submit', { method:'POST', body: fd });
+    const fileAnswers = [];
+    uploadsInFlight++;
+    for (let i = 0; i < selectedFiles.length; i++) {
+      const item = selectedFiles[i];
+      showMsg('examSubmitMsg-'+examId, 'Uploading answer file ' + (i+1) + ' of ' + selectedFiles.length + '…', true);
+      const uploaded = await uploadLargeFile(item.file, {
+        kind: 'exam-answer', examId, questionId: item.questionId
+      }, frac => {
+        const el = document.getElementById('examSubmitMsg-'+examId);
+        if (el) el.textContent = 'Uploading ' + item.file.name + ': ' + (frac * 100).toFixed(0) + '%';
+      });
+      fileAnswers.push(uploaded.fileRef);
+    }
+    await api('/exams/' + examId + '/submit', {
+      method:'POST', body: JSON.stringify({ answers, fileAnswers })
+    });
     showMsg('examSubmitMsg-'+examId, 'Submitted! Check My Grades for your result.', true);
     setTimeout(loadExams, 1200);
   } catch(err){ showMsg('examSubmitMsg-'+examId, err.message); }
+  finally { if (uploadsInFlight > 0) uploadsInFlight--; }
   return false;
 }
 
