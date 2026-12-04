@@ -366,7 +366,7 @@
     </div>
     <div id="managerUploadBox" class="card hidden">
       <h3>Upload new material</h3>
-      <p class="small">Any file type (audio, video, documents, archives…) and any size. Large files upload in chunks directly to storage — keep this tab open until it finishes.</p>
+      <p class="small">Upload documents, audio, video, images, presentations, archives and other file formats. Files are sent in secure chunks to the academy storage. Keep this tab open until the upload finishes.</p>
       <form onsubmit="return uploadCourse(event)">
         <div class="qbuilder-item" style="background:none; border:none; padding:0;">
           <div class="row2">
@@ -669,22 +669,23 @@ function goView(name){
   if (name==='Account') { /* static form, nothing to load */ }
 }
 
-/* ---------- large-file upload engine (multipart, direct to object storage) ---------- */
+/* ---------- large-file upload engine (authenticated GridFS chunks) ---------- */
 const MIN_PART_SIZE = 64 * 1024 * 1024;   // 64 MB chunks (grows automatically for huge files)
-const PART_CONCURRENCY = 4;               // chunks uploading in parallel
-const MAX_PART_RETRIES = 5;
-
 // Uploads one chunk straight to storage with live progress. Resolves with the chunk's ETag.
 function putChunk(url, blob, onProgress){
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('PUT', url);
+    xhr.open('PUT', API_BASE + url);
+    xhr.setRequestHeader('Authorization', 'Bearer ' + authToken);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
     xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded); };
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300){
-        const etag = xhr.getResponseHeader('ETag');
-        etag ? resolve(etag) : reject(new Error('Storage did not return an ETag (check bucket CORS ExposeHeaders)'));
-      } else reject(new Error('Chunk upload failed (' + xhr.status + ')'));
+      if (xhr.status >= 200 && xhr.status < 300) resolve('gridfs');
+      else {
+        let message = 'Chunk upload failed (' + xhr.status + ')';
+        try { message = JSON.parse(xhr.responseText).error || message; } catch (_) {}
+        reject(new Error(message));
+      }
     };
     xhr.onerror = () => reject(new Error('Network error during upload'));
     xhr.send(blob);
@@ -705,41 +706,25 @@ async function uploadLargeFile(file, meta, onProgress){
   });
   const uploadId = init.uploadId;
 
-  // S3-compatible storage allows at most 10,000 parts, so grow the chunk size for huge files
-  const partSize = Math.max(MIN_PART_SIZE, Math.ceil(file.size / 10000));
-  const totalParts = Math.max(1, Math.ceil(file.size / partSize));
-  const parts = new Array(totalParts);
-  const loaded = new Array(totalParts).fill(0);
-  let next = 0, failed = false;
-  const report = () => onProgress(Math.min(1, loaded.reduce((a,b) => a+b, 0) / Math.max(1, file.size)));
-
-  async function uploadPart(i){
-    const blob = file.slice(i * partSize, Math.min(file.size, (i+1) * partSize));
-    for (let attempt = 1; attempt <= MAX_PART_RETRIES; attempt++){
-      try {
-        // fresh signed URL per attempt, so retries and long uploads never use an expired link
-        const { url } = await api('/uploads/part-url', {
-          method: 'POST', body: JSON.stringify({ uploadId, partNumber: i + 1 })
-        });
-        const etag = await putChunk(url, blob, n => { loaded[i] = n; report(); });
-        parts[i] = { PartNumber: i + 1, ETag: etag };
-        loaded[i] = blob.size; report();
-        return;
-      } catch(err){
-        loaded[i] = 0;
-        if (attempt === MAX_PART_RETRIES || failed) throw err;
-        await new Promise(r => setTimeout(r, attempt * attempt * 1000)); // backoff, retry this chunk only
-      }
-    }
-  }
-  async function worker(){
-    while (!failed && next < totalParts){ await uploadPart(next++); }
-  }
+  // GridFS receives ordered 8 MiB chunks through the authenticated academy API.
+  const partSize = init.partSizeHint || MIN_PART_SIZE;
+  const totalParts = Math.ceil(file.size / partSize);
+  const parts = [];
+  let uploadedBytes = 0;
+  const report = current => onProgress(Math.min(1, (uploadedBytes + current) / Math.max(1, file.size)));
 
   try {
-    await Promise.all(Array.from({ length: Math.min(PART_CONCURRENCY, totalParts) }, worker));
+    for (let i = 0; i < totalParts; i++){
+      const blob = file.slice(i * partSize, Math.min(file.size, (i + 1) * partSize));
+      const { url } = await api('/uploads/part-url', {
+        method: 'POST', body: JSON.stringify({ uploadId, partNumber: i + 1 })
+      });
+      await putChunk(url, blob, report);
+      uploadedBytes += blob.size;
+      parts.push({ PartNumber: i + 1, ETag: 'gridfs' });
+      report(0);
+    }
   } catch(err){
-    failed = true;
     api('/uploads/abort', { method:'POST', body: JSON.stringify({ uploadId }) }).catch(()=>{});
     throw err;
   }
@@ -775,13 +760,12 @@ async function loadCourses(){
     `).join('');
   } catch(err){ list.innerHTML = `<div class="msg err">${err.message}</div>`; }
 }
-// The backend returns a short-lived signed URL; the browser streams the file straight
-// to disk, so file size is no longer limited by browser memory.
+// Downloads are authorized by the API and streamed from GridFS.
 async function downloadCourse(id){
   try {
     const result = await api('/courses/' + id + '/download-url');
     if (result.legacy) {
-      // Backward compatibility for older GridFS materials; new R2 files stream directly.
+      // GridFS files are streamed through the authenticated API.
       const response = await fetch(API_BASE + result.downloadPath.replace('/api', ''), {
         headers: authToken ? { Authorization: 'Bearer ' + authToken } : {}
       });
@@ -789,7 +773,7 @@ async function downloadCourse(id){
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = objectUrl; a.download = 'course-material';
+      a.href = objectUrl; a.download = result.fileName || 'course-material';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
       return;
