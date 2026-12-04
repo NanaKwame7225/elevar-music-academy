@@ -470,6 +470,17 @@
     <div id="studentsList"></div>
   </div>
 
+  <div id="viewSMS" class="view hidden">
+    <div class="panel-title"><h2 class="serif">SMS Centre</h2><div class="sub">Send messages to approved students</div></div>
+    <div class="card">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn-outline" onclick="loadSmsAudience()">Refresh students</button><button class="btn-outline" onclick="selectSmsAll(true)">Select all</button><button class="btn-outline" onclick="selectSmsAll(false)">Clear</button><span id="smsSelectedCount" class="small">0 selected</span></div>
+      <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="field"><label>Instrument</label><select id="smsInstrument"><option value="">All instruments</option><option>Piano</option><option>Drums</option><option>Bass Guitar</option><option>Lead Guitar</option><option>Trumpet</option><option>Saxophone</option></select></div><div class="field"><label>Level</label><select id="smsLevel"><option value="">All levels</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div></div>
+      <div id="smsAudience" style="max-height:260px;overflow:auto;border:1px solid rgba(33,26,21,.15);padding:10px;margin:10px 0">Loading students…</div>
+      <div class="field"><label>Message</label><textarea id="smsMessage" maxlength="1000" rows="5" placeholder="Write your message…"></textarea><div class="small"><span id="smsCharCount">0</span>/1,000 characters</div></div>
+      <button class="btn-brass" id="smsSendBtn" onclick="sendManagerSMS()">Send SMS</button><div id="smsMsg"></div>
+    </div>
+    <div class="card"><h3>Recent SMS activity</h3><div id="smsHistory">No history loaded.</div></div>
+  </div>
   <div id="viewAccount" class="view hidden">
     <div class="panel-title"><h2 class="serif">My Account</h2></div>
     <div class="card" style="max-width:460px;">
@@ -698,6 +709,7 @@ function enterApp(){
     <button class="navbtn" onclick="goView('Exams')">Exams</button>
     ${isManager ? '<button class="navbtn" onclick="goView(\'Approvals\')">Approvals</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Students\')">Students</button>' : ''}
+    ${isManager ? '<button class="navbtn" onclick="goView(\\'SMS\\')">SMS Centre</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Grading\')">Grade Submissions</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Appearance\')">Appearance</button>' : ''}
     ${!isManager ? '<button class="navbtn" onclick="goView(\'Grades\')">My Grades</button>' : ''}
@@ -710,6 +722,17 @@ function enterApp(){
 
   goView('Courses');
 }
+
+function smsEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let smsStudents=[];
+function smsFiltered(){const i=document.getElementById('smsInstrument').value,l=document.getElementById('smsLevel').value;return smsStudents.filter(s=>(!i||s.instrument===i)&&(!l||s.level===l));}
+async function loadSmsAudience(){const box=document.getElementById('smsAudience');box.textContent='Loading…';try{const d=await api('/sms/audience');smsStudents=d.students||[];renderSmsAudience();loadSmsHistory();}catch(e){box.textContent=e.message;}}
+function renderSmsAudience(){const rows=smsFiltered();document.getElementById('smsAudience').innerHTML=rows.length?rows.map(s=>'<label style="display:flex;gap:8px;padding:7px;border-bottom:1px solid #ddd"><input class="sms-recipient" type="checkbox" value="'+s._id+'" onchange="updateSmsCount()"><span><strong>'+smsEscape(s.name)+'</strong><br><span class="small">'+smsEscape(s.phone)+' · '+smsEscape(s.instrument||'—')+' · '+smsEscape(s.level||'—')+'</span></span></label>').join(''):'No approved students match these filters.';updateSmsCount();}
+function selectSmsAll(v){document.querySelectorAll('.sms-recipient').forEach(x=>x.checked=v);updateSmsCount();}
+function updateSmsCount(){const e=document.getElementById('smsSelectedCount');if(e)e.textContent=document.querySelectorAll('.sms-recipient:checked').length+' selected';}
+async function sendManagerSMS(){const ids=[...document.querySelectorAll('.sms-recipient:checked')].map(x=>x.value),message=document.getElementById('smsMessage').value.trim();if(!ids.length)return showMsg('smsMsg','Select at least one student.');if(!message)return showMsg('smsMsg','Enter a message.');if(!confirm('Send this SMS to '+ids.length+' selected students?'))return;const b=document.getElementById('smsSendBtn');b.disabled=true;b.textContent='Sending…';try{const d=await api('/sms/send',{method:'POST',body:JSON.stringify({recipientIds:ids,message})});showMsg('smsMsg',d.message+' Recipients: '+d.submitted,true);document.getElementById('smsMessage').value='';document.getElementById('smsCharCount').textContent='0';loadSmsHistory();}catch(e){showMsg('smsMsg',e.message);}finally{b.disabled=false;b.textContent='Send SMS';}}
+async function loadSmsHistory(){const el=document.getElementById('smsHistory');if(!el)return;try{const logs=await api('/sms/history');el.innerHTML=logs.length?logs.map(x=>'<div style="padding:9px 0;border-bottom:1px solid #ddd"><strong>'+smsEscape(x.recipientCount)+' recipients</strong> · '+smsEscape(x.status)+'<div class="small">'+smsEscape(new Date(x.createdAt).toLocaleString())+' · '+smsEscape(x.sentBy?.name||'Manager')+'</div><div class="small">'+smsEscape(x.message)+'</div></div>').join(''):'No SMS activity yet.';}catch(e){el.textContent=e.message;}}
+
 function goView(name){
   document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
   document.getElementById('view'+name).classList.remove('hidden');
@@ -719,6 +742,7 @@ function goView(name){
   if (name==='Grades') loadGrades();
   if (name==='Approvals') loadApprovals();
   if (name==='Students') loadStudents();
+  if (name==='SMS') loadSmsAudience();
   if (name==='Grading') loadGrading();
   if (name==='Appearance') loadAppearanceForm();
   if (name==='Account') { /* static form, nothing to load */ }
@@ -1381,6 +1405,9 @@ async function uploadLogo(){
 }
 
 /* ---------- boot ---------- */
+document.getElementById('smsInstrument')?.addEventListener('change',renderSmsAudience);
+document.getElementById('smsLevel')?.addEventListener('change',renderSmsAudience);
+document.getElementById('smsMessage')?.addEventListener('input',e=>{document.getElementById('smsCharCount').textContent=e.target.value.length;});
 loadAppearance();
 tryResumeSession();
 </script>
