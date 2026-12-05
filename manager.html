@@ -864,6 +864,15 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
     </div>
   </div>
 
+  <div id="viewStorage" class="view hidden">
+    <div class="panel-title"><div><h2 class="serif">Database storage audit</h2><div class="sub">Read-only inspection · no records are deleted</div></div><button class="btn-brass" type="button" id="storageAuditBtn" onclick="loadStorageAudit()">Run audit</button></div>
+    <div id="storageAuditStatus" class="small">Run the audit to inspect database and lesson-file storage.</div>
+    <div id="storageAuditSummary" class="dash-grid" style="margin:16px 0;"></div>
+    <div class="card"><h3>Largest stored files</h3><div id="storageLargestFiles" class="small">Not yet loaded.</div></div>
+    <div class="card"><h3>Possible orphaned course files</h3><p class="small">Files not currently referenced by a Course record. Review only; nothing is automatically deleted.</p><div id="storageOrphans" class="small">Not yet loaded.</div></div>
+    <div class="card"><h3>Database collections</h3><div id="storageCollections" class="small">Not yet loaded.</div></div>
+  </div>
+
   <div id="viewGrading" class="view hidden">
     <div class="panel-title"><h2 class="serif">Grade Submissions</h2></div>
     <div id="gradingList"></div>
@@ -1126,6 +1135,7 @@ function enterApp(){
     ${isManager ? '<button class="navbtn" onclick="goView(\'SMS\')">SMS Centre</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Grading\')">Grade Submissions</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Appearance\')">Appearance</button>' : ''}
+    ${isManager ? '<button class="navbtn" onclick="goView(\'Storage\')">Storage Audit</button>' : ''}
     ${!isManager ? '<button class="navbtn" onclick="goView(\'Grades\')">My Grades</button>' : ''}
     <button class="navbtn" onclick="goView('Account')">My Account</button>
   `;
@@ -1148,6 +1158,26 @@ async function sendManagerSMS(){const ids=[...document.querySelectorAll('.sms-re
 async function loadSmsHistory(){const el=document.getElementById('smsHistory');if(!el)return;try{const logs=await api('/sms/history');el.innerHTML=logs.length?logs.map(x=>'<div style="padding:9px 0;border-bottom:1px solid #ddd"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><strong>'+smsEscape(x.recipientCount)+' recipients</strong><button class="btn-danger" type="button" onclick="deleteSmsHistory(\''+x._id+'\')">Delete record</button></div><div class="small">'+smsEscape(x.status)+' · '+smsEscape(new Date(x.createdAt).toLocaleString())+' · '+smsEscape(x.sentBy?.name||'Manager')+'</div><div class="small">'+smsEscape(x.message)+'</div></div>').join(''):'No SMS activity yet.';}catch(e){el.textContent=e.message;}}
 async function deleteSmsHistory(id){if(!confirm('Delete this SMS history record? This only removes the log; it cannot recall or unsend the SMS.'))return;try{await api('/sms/history/'+id,{method:'DELETE'});loadSmsHistory();}catch(e){alert(e.message);}}
 
+async function loadStorageAudit(){
+  const status=document.getElementById('storageAuditStatus'),button=document.getElementById('storageAuditBtn');
+  if(!status)return; status.textContent='Inspecting database collections and stored lesson files…'; if(button)button.disabled=true;
+  try{
+    const d=await api('/uploads/storage-audit'),fmt=n=>formatSize(Number(n||0)),stats=d.database||{},g=d.gridfs||{};
+    document.getElementById('storageAuditSummary').innerHTML=[
+      ['Database data size',fmt(stats.dataSizeBytes)],['Database storage size',fmt(stats.storageSizeBytes)],
+      ['GridFS stored files',String(g.filesCount||0)],['GridFS file bytes',fmt(g.totalFileBytes)],
+      ['Course files',String(g.courseFiles||0)],['Exam answer files',String(g.examAnswerFiles||0)]
+    ].map(x=>'<div class="dash-stat"><div class="dash-label">'+smsEscape(x[0])+'</div><div class="dash-value" style="font-size:1.45rem">'+smsEscape(x[1])+'</div></div>').join('');
+    const largest=g.largestFiles||[];
+    document.getElementById('storageLargestFiles').innerHTML=largest.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">File</th><th align="left">Type</th><th align="right">Size</th><th align="left">Watermarked</th></tr></thead><tbody>'+largest.map(x=>'<tr><td style="padding:8px 4px;border-top:1px solid #eee">'+smsEscape(x.filename||'Unnamed')+'</td><td style="padding:8px 4px;border-top:1px solid #eee">'+smsEscape(x.kind||'—')+'</td><td align="right" style="padding:8px 4px;border-top:1px solid #eee">'+fmt(x.sizeBytes)+'</td><td style="padding:8px 4px;border-top:1px solid #eee">'+(x.watermarked?'Yes':'No')+'</td></tr>').join('')+'</tbody></table></div>':'No GridFS files found.';
+    const orphans=g.orphanCourseFileCandidates||[];
+    document.getElementById('storageOrphans').innerHTML=orphans.length?orphans.map(x=>'<div style="padding:8px 0;border-bottom:1px solid #eee"><strong>'+smsEscape(x.filename||'Unnamed')+'</strong> · '+fmt(x.sizeBytes)+' <span class="small">· ID '+smsEscape(x.id)+'</span></div>').join(''):'No unreferenced course-file candidates found.';
+    const cols=d.collections||[];
+    document.getElementById('storageCollections').innerHTML=cols.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Collection</th><th align="right">Records</th><th align="right">Data</th><th align="right">Storage</th></tr></thead><tbody>'+cols.map(x=>'<tr><td style="padding:8px 4px;border-top:1px solid #eee">'+smsEscape(x.name)+'</td><td align="right" style="padding:8px 4px;border-top:1px solid #eee">'+(x.count??'—')+'</td><td align="right" style="padding:8px 4px;border-top:1px solid #eee">'+(x.sizeBytes===undefined?'—':fmt(x.sizeBytes))+'</td><td align="right" style="padding:8px 4px;border-top:1px solid #eee">'+(x.storageSizeBytes===undefined?'—':fmt(x.storageSizeBytes))+'</td></tr>').join('')+'</tbody></table></div>':'No collection statistics available.';
+    status.textContent='Audit completed '+new Date(d.generatedAt).toLocaleString()+'. Read-only check: no records changed or deleted.';
+  }catch(e){status.textContent='Audit could not run: '+e.message;}finally{if(button)button.disabled=false;}
+}
+
 function goView(name){
   document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
   document.getElementById('view'+name).classList.remove('hidden');
@@ -1163,6 +1193,7 @@ function goView(name){
   if (name==='Grading') loadGrading();
   if (name==='Appearance') loadAppearanceForm();
   if (name==='Account') { /* static form, nothing to load */ }
+  if (name==='Storage') loadStorageAudit();
 }
 
 /* Manager dashboard summary from the academy's authenticated APIs. */
