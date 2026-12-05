@@ -887,12 +887,24 @@ let examQuestions = []; // builder state for the exam-creation form
 
 /* Keep the Render API awake while this portal is in use. Free instances may sleep when idle. */
 let academyWakePromise = null;
+const waitForAcademy = ms => new Promise(resolve => setTimeout(resolve, ms));
 function wakeAcademyApi(){
   if (!academyWakePromise) {
-    academyWakePromise = fetch(API_BASE.replace('/api', '') + '/health', { cache:'no-store' })
-      .then(r => r.ok ? r.json() : Promise.reject(new Error('API starting')))
-      .catch(() => null)
-      .finally(() => { academyWakePromise = null; });
+    academyWakePromise = (async () => {
+      let lastError = null;
+      for (let attempt = 0; attempt < 12; attempt++) {
+        try {
+          const response = await fetch(API_BASE.replace('/api', '') + '/health', { cache:'no-store' });
+          if (response.ok) {
+            const health = await response.json();
+            if (health.status === 'ok' && health.database === 'connected') return health;
+          }
+          lastError = new Error('Academy server is starting');
+        } catch (err) { lastError = err; }
+        await waitForAcademy(Math.min(1000 + attempt * 500, 4000));
+      }
+      throw new Error('The academy server is taking longer than usual to respond. Your details and saved session have been kept. Please try again shortly.');
+    })().finally(() => { academyWakePromise = null; });
   }
   return academyWakePromise;
 }
@@ -905,7 +917,12 @@ async function api(path, options = {}) {
   }
   const res = await fetch(API_BASE + path, { ...options, headers });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Request failed');
+  if (!res.ok) {
+    const error = new Error(data.error || ('Request failed (' + res.status + ')'));
+    error.status = res.status;
+    error.retryAfter = res.headers.get('Retry-After');
+    throw error;
+  }
   return data;
 }
 function showMsg(elId, text, ok=false){
@@ -991,29 +1008,39 @@ async function handleLogin(e){
 async function handleRegister(e){
   e.preventDefault();
   const submit = e.target.querySelector('button[type=submit]');
-  if (submit) { submit.disabled = true; submit.textContent = 'Submitting…'; }
+  const payload = {
+    name: document.getElementById('regName').value.trim(),
+    email: document.getElementById('regEmail').value.trim().toLowerCase(),
+    phone: document.getElementById('regPhone').value.trim(),
+    password: document.getElementById('regPassword').value,
+    instrument: document.getElementById('regInstrument').value,
+    level: document.getElementById('regLevel').value
+  };
+  if (!payload.name || !payload.email || !payload.phone || !payload.password) {
+    showMsg('registerMsg','Please complete your name, email, phone number and password.');
+    return false;
+  }
+  if (payload.password.length < 6) {
+    showMsg('registerMsg','Your password must contain at least 6 characters.');
+    return false;
+  }
+  if (submit) { submit.disabled = true; submit.textContent = 'Connecting…'; }
+  const message = document.getElementById('registerMsg');
+  if (message) message.innerHTML = '';
   try {
     await wakeAcademyApi();
-    const role = 'student';
-    const payload = {
-      name: document.getElementById('regName').value.trim(),
-      email: document.getElementById('regEmail').value.trim(),
-      phone: document.getElementById('regPhone').value.trim(),
-      password: document.getElementById('regPassword').value,
-      role
-    };
-    if (role === 'student'){
-      payload.instrument = document.getElementById('regInstrument').value;
-      payload.level = document.getElementById('regLevel').value;
-    }
-    const data = await api('/auth/register', {
-      method:'POST',
-      body: JSON.stringify(payload)
-    });
-    showMsg('registerMsg', data.message, true);
+    if (submit) submit.textContent = 'Submitting registration…';
+    const data = await api('/auth/register', { method:'POST', body: JSON.stringify(payload) });
+    showMsg('registerMsg', data.message || 'Registration received. Your request is awaiting academy review.', true);
     document.getElementById('registerForm').reset();
-  } catch(err){ showMsg('registerMsg', err.message); }
-  finally { if (submit) { submit.disabled = false; submit.textContent = 'Request account'; } }
+  } catch(err) {
+    let detail = err.message || 'Registration could not be completed.';
+    if (err.status === 409) detail = 'This email is already registered. Please sign in or use password recovery.';
+    if (err.status === 429) detail += err.retryAfter ? ' Please try again in about ' + Math.ceil(Number(err.retryAfter)/60) + ' minute(s).' : '';
+    showMsg('registerMsg', detail);
+  } finally {
+    if (submit) { submit.disabled = false; submit.textContent = 'Request account'; }
+  }
   return false;
 }
 function logout(){
@@ -1023,16 +1050,47 @@ function logout(){
   document.getElementById('authScreen').classList.remove('hidden');
   document.getElementById('userbox').classList.add('hidden');
 }
-async function tryResumeSession(){
-  const saved = localStorage.getItem('elevar_token');
-  if (!saved) return;
-  authToken = saved;
-  try {
-    const me = await api('/auth/me');
-    if (me.role !== 'student') throw new Error('This is the Student Portal.');
-    currentUser = me;
+function showSessionRestoreOverlay(message, canRetry=true){
+  let overlay=document.getElementById('sessionRestoreOverlay');
+  if(!overlay){
+    overlay=document.createElement('div');
+    overlay.id='sessionRestoreOverlay';
+    overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:#101119;color:#f4f3f7;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;';
+    document.body.appendChild(overlay);
+  }
+  overlay.innerHTML='<div style="max-width:440px;width:100%;padding:30px;border:1px solid rgba(228,192,110,.35);border-radius:18px;background:#202334;"><div style="font:600 10px IBM Plex Mono,monospace;letter-spacing:2px;color:#e4c06e;text-transform:uppercase;">Elevar Music Academy</div><h2 style="font:600 28px Georgia,serif;margin:12px 0;">Restoring your session</h2><p style="color:#d2d2dc;line-height:1.6;">'+smsEscape(message)+'</p>'+(canRetry?'<button id="retrySessionRestore" class="btn-brass" type="button">Reconnect to my account</button>':'')+'</div>';
+  const retry=document.getElementById('retrySessionRestore');
+  if(retry) retry.onclick=()=>tryResumeSession(true);
+}
+function clearSavedStudentSession(){
+  authToken=null;currentUser=null;localStorage.removeItem(AUTH_STORAGE_KEY);
+  document.getElementById('sessionRestoreOverlay')?.remove();
+}
+async function tryResumeSession(forceRetry=false){
+  const saved=localStorage.getItem(AUTH_STORAGE_KEY);
+  if(!saved) return;
+  authToken=saved;
+  showSessionRestoreOverlay('Your account is saved on this device. Reconnecting securely; please keep this page open.');
+  try{
+    await wakeAcademyApi();
+    const me=await api('/auth/me');
+    if(me.role!=='student'){
+      clearSavedStudentSession();
+      showMsg('loginMsg','This saved account is not a student account. Please use the correct portal.');
+      return;
+    }
+    currentUser=me;
+    document.getElementById('sessionRestoreOverlay')?.remove();
     enterApp();
-  } catch(_) { authToken = null; localStorage.removeItem(AUTH_STORAGE_KEY); }
+  }catch(err){
+    if(err.status===401||err.status===403){
+      clearSavedStudentSession();
+      showMsg('loginMsg','Your saved session has expired. Please sign in again.');
+      return;
+    }
+    authToken=saved;
+    showSessionRestoreOverlay('Your session is still saved. The academy server is temporarily unavailable, so we have not signed you out. Check your connection and tap reconnect.',true);
+  }
 }
 
 /* ---------- app shell / nav ---------- */
