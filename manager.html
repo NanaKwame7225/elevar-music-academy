@@ -270,6 +270,18 @@
   }
 
 
+  .dash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 22px}
+  .dash-stat{background:#fff;border:1px solid rgba(27,29,42,.08);border-radius:16px;padding:18px;box-shadow:0 5px 18px rgba(16,17,25,.045);min-width:0}
+  .dash-label{font:10px var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-soft)}
+  .dash-value{font:600 clamp(1.7rem,3vw,2.35rem) var(--serif);color:var(--curtain);margin:7px 0 2px}
+  .dash-note{font-size:12px;color:var(--ink-soft)}
+  .dash-columns{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:start}
+  .dash-activity{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid rgba(27,29,42,.08)}
+  .dash-activity:last-child{border-bottom:0}.dash-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--gold);margin-top:5px;box-shadow:0 0 0 4px rgba(201,162,75,.13)}
+  .dash-activity strong{display:block;font-size:13px}.dash-activity small{color:var(--ink-soft);font-size:11px}
+  .dash-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.dash-shortcuts button{width:auto}
+  @media(max-width:850px){.dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-columns{grid-template-columns:1fr}}
+  @media(max-width:420px){.dash-grid{gap:8px}.dash-stat{padding:13px}.dash-label{font-size:9px;letter-spacing:1px}}
   /* ============ ELEVAR MUSIC EXPERIENCE ============ */
   body{
     background:
@@ -467,6 +479,22 @@
   <div class="navrow" id="navRow"><!-- filled by JS based on role --></div>
   <section class="welcome-band" id="welcomeBand" aria-live="polite"><div><div class="welcome-kicker">Elevar Music Academy</div><h2>Welcome to your music journey</h2><p>Every practice session is a step towards your next great performance.</p></div></section>
 
+  <div id="viewDashboard" class="view">
+    <div class="panel-title"><div><h2 class="serif">Academy overview</h2><div class="sub">Your daily control room</div></div><button class="btn-outline" type="button" onclick="loadDashboard()">Refresh overview</button></div>
+    <div class="dash-grid">
+      <div class="dash-stat"><div class="dash-label">Total students</div><div class="dash-value" id="dashTotalStudents">—</div><div class="dash-note">All student accounts</div></div>
+      <div class="dash-stat"><div class="dash-label">Active learners</div><div class="dash-value" id="dashActiveStudents">—</div><div class="dash-note">Approved and enrolled</div></div>
+      <div class="dash-stat"><div class="dash-label">Pending approvals</div><div class="dash-value" id="dashPending">—</div><div class="dash-note">Accounts awaiting review</div></div>
+      <div class="dash-stat"><div class="dash-label">To be graded</div><div class="dash-value" id="dashGrading">—</div><div class="dash-note">Submissions awaiting grading</div></div>
+    </div>
+    <div class="dash-columns">
+      <section class="card"><div class="panel-title"><h3>Recent academy activity</h3><span class="small">Latest updates</span></div><div id="dashActivity" class="small">Loading academy activity…</div></section>
+      <section class="card"><h3>Quick actions</h3><p class="small">Move directly to the work that needs your attention.</p>
+        <div class="dash-shortcuts"><button class="btn-brass" type="button" onclick="goView('Approvals')">Review approvals</button><button class="btn-outline" type="button" onclick="goView('Students')">Open students</button><button class="btn-outline" type="button" onclick="goView('Grading')">Grade submissions</button><button class="btn-outline" type="button" onclick="goView('SMS')">SMS centre</button></div>
+        <div class="staff-divider"></div><h3>Academy pulse</h3><div id="dashPulse" class="small">Preparing your academy summary…</div>
+      </section>
+    </div>
+  </div>
   <div id="viewCourses" class="view">
     <div class="panel-title">
       <h2 class="serif">Course Library</h2>
@@ -807,6 +835,7 @@ function enterApp(){
   const nav = document.getElementById('navRow');
   const isManager = currentUser.role === 'manager';
   nav.innerHTML = `
+    <button class="navbtn" onclick="goView('Dashboard')">Overview</button>
     <button class="navbtn" onclick="goView('Courses')">Courses</button>
     <button class="navbtn" onclick="goView('Exams')">Exams</button>
     ${isManager ? '<button class="navbtn" onclick="goView(\'Approvals\')">Approvals</button>' : ''}
@@ -822,7 +851,7 @@ function enterApp(){
   document.getElementById('coursesSub').textContent = isManager ? 'All levels & instruments' : `${currentUser.level || '—'} · ${currentUser.instrument || '—'}`;
   document.getElementById('examsSub').textContent = isManager ? 'All levels & instruments' : `${currentUser.level || '—'} · ${currentUser.instrument || '—'}`;
 
-  goView('Courses');
+  goView('Dashboard');
 }
 
 function smsEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -840,6 +869,7 @@ function goView(name){
   document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
   document.getElementById('view'+name).classList.remove('hidden');
   document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('active', b.textContent.replace('My ','').includes(name) || (name==='Grading' && b.textContent.includes('Grade Submissions'))));
+  if (name==='Dashboard') loadDashboard();
   if (name==='Courses') loadCourses();
   if (name==='Exams') loadExams();
   if (name==='Grades') loadGrades();
@@ -849,6 +879,27 @@ function goView(name){
   if (name==='Grading') loadGrading();
   if (name==='Appearance') loadAppearanceForm();
   if (name==='Account') { /* static form, nothing to load */ }
+}
+
+/* Manager dashboard summary from the academy's authenticated APIs. */
+async function loadDashboard(){
+  const activity=document.getElementById('dashActivity');if(!activity)return;
+  const pulse=document.getElementById('dashPulse');activity.textContent='Loading academy activity…';
+  const req=await Promise.allSettled([api('/auth/students'),api('/auth/pending'),api('/exams/submissions/pending'),api('/sms/history')]);
+  const val=req.map(x=>x.status==='fulfilled'?x.value:null);
+  const ss=Array.isArray(val[0])?val[0]:[],pp=Array.isArray(val[1])?val[1]:[],gg=Array.isArray(val[2])?val[2]:[],mm=Array.isArray(val[3])?val[3]:[];
+  const ap=ss.filter(s=>s.status==='approved');
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  set('dashTotalStudents',req[0].status==='fulfilled'?ss.length:'—');set('dashActiveStudents',req[0].status==='fulfilled'?ap.length:'—');
+  set('dashPending',req[1].status==='fulfilled'?pp.length:'—');set('dashGrading',req[2].status==='fulfilled'?gg.length:'—');
+  const events=[];
+  if(req[0].status==='fulfilled')ss.slice(0,8).forEach(s=>events.push({date:new Date(s.createdAt||0),title:'Student account: '+(s.name||'New learner'),detail:(s.status||'registered')+' · '+(s.instrument||'Instrument pending')}));
+  if(req[2].status==='fulfilled')gg.slice(0,8).forEach(s=>events.push({date:new Date(s.submittedAt||0),title:'Exam submitted by '+(s.studentId&&s.studentId.name||'a student'),detail:(s.examId&&s.examId.title)||'Awaiting grading'}));
+  if(req[3].status==='fulfilled')mm.slice(0,8).forEach(s=>events.push({date:new Date(s.createdAt||0),title:'SMS '+(s.status||'activity'),detail:(s.recipientCount||0)+' recipients'}));
+  events.sort((a,b)=>b.date-a.date);
+  activity.innerHTML=events.length?events.slice(0,7).map(e=>'<div class="dash-activity"><span class="dash-dot"></span><div><strong>'+smsEscape(e.title)+'</strong><small>'+smsEscape(e.detail)+' · '+(Number.isNaN(e.date.getTime())?'Date unavailable':e.date.toLocaleString())+'</small></div></div>').join(''):'No recent activity is available yet.';
+  const issues=[];if(req[0].status!=='fulfilled')issues.push('Student list unavailable');if(req[1].status!=='fulfilled')issues.push('Approval count unavailable');if(req[2].status!=='fulfilled')issues.push('Grading count unavailable');if(req[3].status!=='fulfilled')issues.push('SMS activity unavailable');
+  pulse.textContent=issues.length?issues.join(' · '):ap.length+' active learners · '+pp.length+' account(s) awaiting review · '+gg.length+' submission(s) to grade. Overview refreshed just now.';
 }
 
 /* ---------- large-file upload engine (authenticated GridFS chunks) ---------- */
