@@ -751,6 +751,23 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
         <div id="courseUploadMsg"></div>
       </form>
     </div>
+    <div class="card" id="academyCourseManager">
+      <h3>Manage academy courses</h3>
+      <p class="small">Add current, new or upcoming programmes to the academy course catalogue. Sound Engineering is included as a ready-to-add programme.</p>
+      <form onsubmit="return createAcademyCourse(event)">
+        <div class="row2">
+          <div class="field"><label>Course / programme name</label><input id="academyCourseTitle" required value="Sound Engineering"></div>
+          <div class="field"><label>Availability</label><select id="academyCourseStatus"><option value="upcoming">Upcoming</option><option value="open">Open for registration</option><option value="active">Currently running</option><option value="closed">Closed</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Start date (optional)</label><input id="academyCourseStart" type="date"></div>
+          <div class="field"><label>Duration (optional)</label><input id="academyCourseDuration" placeholder="e.g. 12 weeks"></div>
+        </div>
+        <div class="field"><label>Course description</label><textarea id="academyCourseDescription" placeholder="What will students learn?"></textarea></div>
+        <button class="btn-brass" type="submit">Add course to catalogue</button><div id="academyCourseMsg"></div>
+      </form>
+    </div>
+    <div class="card"><div class="panel-title"><h3>New & upcoming courses</h3><button class="btn-outline" type="button" onclick="loadAcademyCourses()">Refresh</button></div><div id="academyCoursesList">Loading course catalogue…</div></div>
     <div id="coursesList"></div>
   </div>
 
@@ -1120,7 +1137,7 @@ function goView(name){
   document.getElementById('view'+name).classList.remove('hidden');
   document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('active', b.textContent.replace('My ','').includes(name) || (name==='Grading' && b.textContent.includes('Grade Submissions'))));
   if (name==='Dashboard') loadDashboard();
-  if (name==='Courses') loadCourses();
+  if (name==='Courses') { loadCourses(); loadAcademyCourses(); }
   if (name==='Exams') loadExams();
   if (name==='Grades') loadGrades();
   if (name==='Approvals') loadApprovals();
@@ -1264,6 +1281,39 @@ async function resendTrainerInvite(id){
 }
 
 /* ---------- courses ---------- */
+async function createAcademyCourse(event){
+  event.preventDefault();
+  const payload={
+    title:document.getElementById('academyCourseTitle').value.trim(),
+    status:document.getElementById('academyCourseStatus').value,
+    startDate:document.getElementById('academyCourseStart').value || null,
+    duration:document.getElementById('academyCourseDuration').value.trim(),
+    description:document.getElementById('academyCourseDescription').value.trim()
+  };
+  try{
+    await api('/academy-courses',{method:'POST',body:JSON.stringify(payload)});
+    showMsg('academyCourseMsg','Course added to the academy catalogue.',true);
+    document.getElementById('academyCourseTitle').value='';
+    document.getElementById('academyCourseDescription').value='';
+    document.getElementById('academyCourseDuration').value='';
+    document.getElementById('academyCourseStart').value='';
+    loadAcademyCourses();
+  }catch(err){showMsg('academyCourseMsg',err.message);}
+  return false;
+}
+async function loadAcademyCourses(){
+  const el=document.getElementById('academyCoursesList');if(!el)return;
+  el.textContent='Loading course catalogue…';
+  try{
+    const courses=await api('/academy-courses');
+    el.innerHTML=Array.isArray(courses)&&courses.length?courses.map(c=>'<div class="card-row" style="padding:12px 0;border-bottom:1px solid rgba(33,26,21,.1)"><div><strong>'+smsEscape(c.title)+'</strong><div class="meta">'+smsEscape(c.status)+' · '+(c.startDate?new Date(c.startDate).toLocaleDateString():'Start date to be announced')+(c.duration?' · '+smsEscape(c.duration):'')+'</div><div class="small">'+smsEscape(c.description||'')+'</div></div><button class="btn-danger" type="button" onclick="deleteAcademyCourse(\''+c._id+'\')">Delete</button></div>').join(''):'No courses added yet.';
+  }catch(err){el.textContent=err.message;}
+}
+async function deleteAcademyCourse(id){
+  if(!confirm('Remove this course from the academy catalogue?'))return;
+  try{await api('/academy-courses/'+encodeURIComponent(id),{method:'DELETE'});loadAcademyCourses();}
+  catch(err){alert(err.message);}
+}
 async function loadCourses(){
   const list = document.getElementById('coursesList');
   list.innerHTML = '<div class="empty">Loading…</div>';
