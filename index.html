@@ -409,6 +409,10 @@
   .hero .staff{height:82px;max-width:500px;margin-top:38px!important;}
   .hero .staff .line{background:rgba(228,192,110,.38);}
   .authcard{position:relative;z-index:3;backdrop-filter:blur(12px);border:1px solid rgba(228,192,110,.55);box-shadow:0 28px 90px rgba(0,0,0,.48);}
+  /* Keep the authentication controls above decorative stage layers and reliably tappable on phones. */
+  #authScreen .authcard,#authScreen .tabbar,#authScreen .tabbtn{position:relative;z-index:30;pointer-events:auto;}
+  #authScreen .tabbtn{touch-action:manipulation;cursor:pointer;min-height:48px;}
+  #authScreen .hero::before,#authScreen .hero::after{pointer-events:none;}
   .welcome-band{
     min-height:190px; padding:30px 34px; border-radius:24px;
     background:
@@ -1952,6 +1956,17 @@ async function uploadLogo(){
 (function(){const layout=document.getElementById('elevarAppLayout'),sidebar=document.getElementById('elevarSidebar'),grip=document.getElementById('elevarSidebarResizer'),toggle=document.getElementById('elevarSidebarToggle');if(!layout||!sidebar||!grip||!toggle)return;const saved=Number(localStorage.getItem('elevar_sidebar_width'));if(saved>=190&&saved<=430)layout.style.setProperty('--elevar-sidebar-width',saved+'px');if(localStorage.getItem('elevar_sidebar_collapsed')==='1')layout.classList.add('sidebar-collapsed');function sync(){const c=layout.classList.contains('sidebar-collapsed');toggle.textContent=c?'Expand navigation':'Collapse navigation';toggle.setAttribute('aria-expanded',String(!c));}toggle.addEventListener('click',()=>{layout.classList.toggle('sidebar-collapsed');localStorage.setItem('elevar_sidebar_collapsed',layout.classList.contains('sidebar-collapsed')?'1':'0');sync();});let x=0,w=0;grip.addEventListener('pointerdown',e=>{if(layout.classList.contains('sidebar-collapsed'))return;x=e.clientX;w=sidebar.getBoundingClientRect().width;grip.classList.add('dragging');grip.setPointerCapture(e.pointerId);});grip.addEventListener('pointermove',e=>{if(!grip.classList.contains('dragging'))return;const n=Math.max(190,Math.min(430,w+e.clientX-x));layout.style.setProperty('--elevar-sidebar-width',n+'px');localStorage.setItem('elevar_sidebar_width',String(Math.round(n)));});const stop=()=>grip.classList.remove('dragging');grip.addEventListener('pointerup',stop);grip.addEventListener('pointercancel',stop);sync();})();
 
 /* ---------- boot ---------- */
+// Mobile-safe tab handling: use a delegated listener as well as the inline fallback.
+// Capture phase prevents unrelated page handlers from swallowing the Register tap.
+document.addEventListener('click', function(event){
+  const tab = event.target && event.target.closest ? event.target.closest('#tabLoginBtn, #tabRegisterBtn') : null;
+  if (!tab) return;
+  event.preventDefault();
+  event.stopPropagation();
+  switchTab(tab.id === 'tabRegisterBtn' ? 'register' : 'login');
+}, true);
+window.switchTab = switchTab;
+
 document.getElementById('smsInstrument')?.addEventListener('change',renderSmsAudience);
 document.getElementById('smsLevel')?.addEventListener('change',renderSmsAudience);
 document.getElementById('smsMessage')?.addEventListener('input',e=>{document.getElementById('smsCharCount').textContent=e.target.value.length;});
