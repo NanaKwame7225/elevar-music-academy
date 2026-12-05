@@ -910,18 +910,21 @@ function wakeAcademyApi(){
 }
 /* ---------- helpers ---------- */
 async function api(path, options = {}) {
-  const headers = options.headers || {};
+  const headers = { ...(options.headers || {}) };
   if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
-  if (options.body && !(options.body instanceof FormData) && !headers['Content-Type']) {
-    headers['Content-Type'] = 'application/json';
-  }
-  const res = await fetch(API_BASE + path, { ...options, headers });
+  if (options.body && !(options.body instanceof FormData) && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+  let res;
+  try { res = await fetch(API_BASE + path, { ...options, headers, signal: controller.signal }); }
+  catch (cause) {
+    if (cause && cause.name === 'AbortError') throw new Error('The academy server did not respond within 30 seconds. Please check your connection and try again.');
+    throw new Error('Could not reach the academy server. Check your internet connection and try again.');
+  } finally { clearTimeout(timeout); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const error = new Error(data.error || ('Request failed (' + res.status + ')'));
-    error.status = res.status;
-    error.retryAfter = res.headers.get('Retry-After');
-    throw error;
+    error.status = res.status; error.retryAfter = res.headers.get('Retry-After'); throw error;
   }
   return data;
 }
@@ -1002,7 +1005,7 @@ async function handleLogin(e){
     localStorage.setItem(AUTH_STORAGE_KEY, authToken);
     enterApp();
   } catch(err){ showMsg('loginMsg', err.message); }
-  finally { if (submit) { submit.disabled = false; submit.textContent = 'Sign in'; } }
+  finally { if (submit) { submit.disabled = false; submit.textContent = 'Enter the academy'; } }
   return false;
 }
 async function handleRegister(e){
@@ -1051,16 +1054,15 @@ function logout(){
   document.getElementById('userbox').classList.add('hidden');
 }
 function showSessionRestoreOverlay(message, canRetry=true){
-  let overlay=document.getElementById('sessionRestoreOverlay');
-  if(!overlay){
-    overlay=document.createElement('div');
-    overlay.id='sessionRestoreOverlay';
-    overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:#101119;color:#f4f3f7;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;';
-    document.body.appendChild(overlay);
+  // Keep recovery visible without blocking login, registration or other page controls.
+  let banner=document.getElementById('sessionRestoreOverlay');
+  if(!banner){
+    banner=document.createElement('div'); banner.id='sessionRestoreOverlay';
+    banner.style.cssText='position:fixed;right:14px;top:14px;z-index:100000;max-width:min(420px,calc(100vw - 28px));padding:14px 16px;border:1px solid rgba(228,192,110,.5);border-radius:14px;background:#202334;color:#f4f3f7;box-shadow:0 12px 36px rgba(0,0,0,.3);font:13px Inter,Arial,sans-serif;';
+    document.body.appendChild(banner);
   }
-  overlay.innerHTML='<div style="max-width:440px;width:100%;padding:30px;border:1px solid rgba(228,192,110,.35);border-radius:18px;background:#202334;"><div style="font:600 10px IBM Plex Mono,monospace;letter-spacing:2px;color:#e4c06e;text-transform:uppercase;">Elevar Music Academy</div><h2 style="font:600 28px Georgia,serif;margin:12px 0;">Restoring your session</h2><p style="color:#d2d2dc;line-height:1.6;">'+smsEscape(message)+'</p>'+(canRetry?'<button id="retrySessionRestore" class="btn-brass" type="button">Reconnect to my account</button>':'')+'</div>';
-  const retry=document.getElementById('retrySessionRestore');
-  if(retry) retry.onclick=()=>tryResumeSession(true);
+  banner.innerHTML='<strong style="display:block;color:#e4c06e;margin-bottom:5px;">Reconnecting your saved session</strong><span style="line-height:1.5;">'+smsEscape(message)+'</span>'+(canRetry?'<div style="margin-top:9px;"><button id="retrySessionRestore" class="btn-brass" type="button">Reconnect</button></div>':'');
+  const retry=document.getElementById('retrySessionRestore'); if(retry) retry.onclick=()=>tryResumeSession(true);
 }
 function clearSavedStudentSession(){
   authToken=null;currentUser=null;localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -1068,7 +1070,7 @@ function clearSavedStudentSession(){
 }
 async function tryResumeSession(forceRetry=false){
   const saved=localStorage.getItem(AUTH_STORAGE_KEY);
-  if(!saved) return;
+  if(!saved){ document.getElementById('sessionRestoreOverlay')?.remove(); return; }
   authToken=saved;
   showSessionRestoreOverlay('Your account is saved on this device. Reconnecting securely; please keep this page open.');
   try{
