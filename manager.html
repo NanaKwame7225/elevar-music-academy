@@ -919,6 +919,17 @@ let authToken = null;
 let currentUser = null;
 let examQuestions = []; // builder state for the exam-creation form
 
+/* Keep the Render API awake while this portal is in use. Free instances may sleep when idle. */
+let academyWakePromise = null;
+function wakeAcademyApi(){
+  if (!academyWakePromise) {
+    academyWakePromise = fetch(API_BASE.replace(/\\/api$/, '') + '/health', { cache:'no-store' })
+      .then(r => r.ok ? r.json() : Promise.reject(new Error('API starting')))
+      .catch(() => null)
+      .finally(() => { academyWakePromise = null; });
+  }
+  return academyWakePromise;
+}
 /* ---------- helpers ---------- */
 async function api(path, options = {}) {
   const headers = options.headers || {};
@@ -990,11 +1001,15 @@ async function completePasswordReset(){
 }
 async function handleLogin(e){
   e.preventDefault();
+  const submit = e.target.querySelector('button[type=submit]');
+  if (submit) { submit.disabled = true; submit.textContent = 'Connecting to academy…'; }
+  showMsg('loginMsg', 'Connecting securely to Elevar Music Academy. The first connection may take a little longer if the server has been idle.', true);
   try {
+    await wakeAcademyApi();
     const data = await api('/auth/login', {
       method:'POST',
       body: JSON.stringify({
-        email: document.getElementById('loginEmail').value,
+        email: document.getElementById('loginEmail').value.trim(),
         password: document.getElementById('loginPassword').value
       })
     });
@@ -1004,6 +1019,7 @@ async function handleLogin(e){
     localStorage.setItem(AUTH_STORAGE_KEY, authToken);
     enterApp();
   } catch(err){ showMsg('loginMsg', err.message); }
+  finally { if (submit) { submit.disabled = false; submit.textContent = 'Sign in'; } }
   return false;
 }
 async function handleRegister(e){
@@ -1694,7 +1710,7 @@ async function loadStudents(){
             <div id="edit-${s._id}" class="hidden" style="margin-top:12px; border-top:1px solid rgba(25,26,34,0.1); padding-top:12px;">
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div class="field"><label>Name</label><input type="text" id="ename-${s._id}" value="${s.name}"></div>
-                <div class="field"><label>Phone</label><input type="text" id="ephone-${s._id}" value="${s.phone}"></div>
+                <div class="field"><label>Phone (future SMS will use this number)</label><input type="tel" id="ephone-${s._id}" value="${s.phone}"></div>
                 <div class="field"><label>Level</label><select id="elevel-${s._id}">${ELEVAR_LEVELS.map(l=>`<option ${l===s.level?'selected':''}>${l}</option>`).join('')}</select></div>
                 <div class="field"><label>Instrument</label><select id="einst-${s._id}">${ELEVAR_INSTRUMENTS.map(i=>`<option ${i===s.instrument?'selected':''}>${i}</option>`).join('')}</select></div>
               </div>
@@ -1871,6 +1887,8 @@ document.getElementById('smsInstrument')?.addEventListener('change',renderSmsAud
 document.getElementById('smsLevel')?.addEventListener('change',renderSmsAudience);
 document.getElementById('smsMessage')?.addEventListener('input',e=>{document.getElementById('smsCharCount').textContent=e.target.value.length;});
 loadAppearance();
+wakeAcademyApi();
+setInterval(() => { if (!document.hidden) wakeAcademyApi(); }, 5 * 60 * 1000);
 tryResumeSession();
 </script>
 </body>
