@@ -443,7 +443,11 @@
   </div>
 
   <div id="viewApprovals" class="view hidden">
-    <div class="panel-title"><h2 class="serif">Pending Approvals</h2></div>
+    <div class="panel-title">
+      <h2 class="serif">Pending Approvals</h2>
+      <button class="btn-brass" type="button" id="approveAllBtn" onclick="approveAllUsers()">Approve all eligible</button>
+    </div>
+    <p class="small" style="margin:-6px 0 14px;">Approve requests one at a time, or approve all eligible pending accounts together. Student requests missing a level or instrument will remain pending for individual review.</p>
     <div id="approvalsList"></div>
   </div>
 
@@ -1073,6 +1077,8 @@ async function loadApprovals(){
   list.innerHTML = '<div class="empty">Loading…</div>';
   try {
     const pending = await api('/auth/pending');
+    const bulkBtn = document.getElementById('approveAllBtn');
+    if (bulkBtn) bulkBtn.disabled = pending.length === 0;
     if (!pending.length){ list.innerHTML = '<div class="empty"><div class="eyebrow">All caught up</div>No accounts waiting for approval.</div>'; return; }
     list.innerHTML = pending.map(u => `
       <div class="card">
@@ -1099,6 +1105,24 @@ async function loadApprovals(){
     `).join('');
   } catch(err){ list.innerHTML = `<div class="msg err">${err.message}</div>`; }
 }
+async function approveAllUsers(){
+  const button = document.getElementById('approveAllBtn');
+  if (!confirm('Approve all eligible pending accounts? Student requests missing a level or instrument will be left pending for individual review.')) return;
+  if (button) { button.disabled = true; button.textContent = 'Approving…'; }
+  try {
+    const result = await api('/auth/approve-all', { method:'POST', body: JSON.stringify({}) });
+    const skipped = Array.isArray(result.skipped) ? result.skipped : [];
+    const details = skipped.length
+      ? '\\n\\nStill pending for individual review:\\n' + skipped.map(x => '• ' + x.name + ': ' + x.reason).join('\\n')
+      : '';
+    alert((result.message || 'Bulk approval completed.') + details);
+    await loadApprovals();
+  } catch(err) {
+    alert(err.message || 'Bulk approval failed.');
+    if (button) { button.disabled = false; button.textContent = 'Approve all eligible'; }
+  }
+}
+
 async function approveUser(userId){
   const body = {};
   const lvlEl = document.getElementById('lvl-'+userId);
