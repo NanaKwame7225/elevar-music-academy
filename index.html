@@ -1190,7 +1190,6 @@ async function viewCourse(id){
       media = document.createElement('iframe');
       media.title = 'Lesson document';
       media.src = mediaUrl + '#toolbar=0&navpanes=0&scrollbar=1';
-      media.setAttribute('sandbox','allow-scripts allow-same-origin');
     } else if (type.startsWith('video/')) {
       media = document.createElement('video');
       media.src = mediaUrl; media.controls = true; media.playsInline = true;
