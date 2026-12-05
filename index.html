@@ -630,10 +630,7 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
       </div>
 
       <div class="authcard">
-        <div class="tabbar">
-          <button type="button" class="tabbtn active" id="tabLoginBtn" aria-controls="loginForm" aria-selected="true" onclick="switchTab('login')">Log in</button>
-          <button type="button" class="tabbtn" id="tabRegisterBtn" aria-controls="registerForm" aria-selected="false" onclick="switchTab('register')">Register</button>
-        </div>
+        <div class="tabbar" aria-label="Student account access"><span class="tabbtn active" style="display:block;text-align:center;">Student login</span></div>
 
         <!-- LOGIN -->
         <form id="loginForm" onsubmit="return handleLogin(event)">
@@ -659,8 +656,10 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
           <div style="margin-top:10px;"><button type="button" class="btn-outline" onclick="hidePasswordRecovery()">Back to login</button></div>
         </form>
 
-        <!-- REGISTER -->
-        <form id="registerForm" class="hidden" onsubmit="return handleRegister(event)">
+        <!-- REGISTER: native HTML disclosure, so opening it does not depend on JavaScript -->
+        <details id="studentRegistration" style="margin-top:18px;border-top:1px solid rgba(33,26,21,.14);padding-top:14px;">
+          <summary style="cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--curtain);list-style-position:inside;">New student? Create an account</summary>
+          <form id="registerForm" onsubmit="return handleRegister(event)" style="margin-top:14px;">
                     <div class="field"><label>Full name</label><input type="text" id="regName" required></div>
           <div class="field"><label>Email</label><input type="email" id="regEmail" required></div>
           <div class="field"><label>Phone (for SMS updates)</label><input type="tel" id="regPhone" placeholder="0557366229" required></div>
@@ -670,7 +669,8 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
           <button class="btn-primary" type="submit">Request account</button>
           <div class="small" style="margin-top:8px;">Student registrations are reviewed by an academy manager. You'll receive an SMS once your account is approved.</div>
           <div id="registerMsg"></div>
-        </form>
+          </form>
+        </details>
       </div>
     </div>
   </div>
