@@ -574,6 +574,16 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
 @media(prefers-reduced-motion:reduce){.app-main::before{animation:none}}
 /* ============ END IMMERSIVE STUDIO THEME ============ */
 
+
+/* Full-bleed content sizing: no narrow cards or half-width workspace panels */
+.app-main .view{width:100%;max-width:none;min-height:calc(100vh - 285px)}
+.app-main .card,.app-main .card[style],.app-main .dash-stat{width:100%;max-width:none!important}
+.app-main .dash-columns{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:18px}
+.app-main .dash-columns>.card{min-width:0}
+.app-main .field{min-width:0}
+.app-main .row2{width:100%}
+@media(max-width:760px){.app-main .view{min-height:calc(100vh - 245px)}.app-main .dash-columns{grid-template-columns:minmax(0,1fr)}}
+
 </style>
 </head>
 <body>
