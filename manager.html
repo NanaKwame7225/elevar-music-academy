@@ -923,7 +923,7 @@ let examQuestions = []; // builder state for the exam-creation form
 let academyWakePromise = null;
 function wakeAcademyApi(){
   if (!academyWakePromise) {
-    academyWakePromise = fetch(API_BASE.replace(/\\/api$/, '') + '/health', { cache:'no-store' })
+    academyWakePromise = fetch(API_BASE.replace('/api', '') + '/health', { cache:'no-store' })
       .then(r => r.ok ? r.json() : Promise.reject(new Error('API starting')))
       .catch(() => null)
       .finally(() => { academyWakePromise = null; });
