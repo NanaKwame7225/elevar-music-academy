@@ -881,7 +881,7 @@ let examQuestions = []; // builder state for the exam-creation form
 let academyWakePromise = null;
 function wakeAcademyApi(){
   if (!academyWakePromise) {
-    academyWakePromise = fetch(API_BASE.replace(/\\/api$/, '') + '/health', { cache:'no-store' })
+    academyWakePromise = fetch(API_BASE.replace('/api', '') + '/health', { cache:'no-store' })
       .then(r => r.ok ? r.json() : Promise.reject(new Error('API starting')))
       .catch(() => null)
       .finally(() => { academyWakePromise = null; });
@@ -967,7 +967,7 @@ async function handleLogin(e){
     const data = await api('/auth/login', {
       method:'POST',
       body: JSON.stringify({
-        email: document.getElementById('loginEmail').value,
+        email: document.getElementById('loginEmail').value.trim(),
         password: document.getElementById('loginPassword').value
       })
     });
