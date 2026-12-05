@@ -1198,20 +1198,35 @@ async function loadCourses(){
   try {
     const courses = await api('/courses');
     if (!courses.length){ list.innerHTML = '<div class="empty"><div class="eyebrow">Nothing here yet</div>No course material has been uploaded for this level & instrument.</div>'; return; }
-    list.innerHTML = courses.map(c => `
-      <div class="card card-row">
-        <div>
-          <h3>${c.title}</h3>
-          <span class="badge level">${c.level}</span><span class="badge instrument">${c.instrument}</span>
-          <div class="meta">${c.description || ''}</div>
-          <div class="meta">${c.fileName} · ${formatSize(c.fileSize)}</div>
+    const students = currentUser.role === 'manager' ? (await api('/auth/students')).filter(s => s.role === 'student' && s.status === 'approved') : [];
+    list.innerHTML = courses.map(c => {
+      const matching = students.filter(s => s.level === c.level && s.instrument === c.instrument);
+      const granted = new Set((c.downloadAccess || []).map(id => String(id)));
+      const accessPanel = currentUser.role === 'manager' ? `
+        <details style="margin-top:12px; min-width:min(100%,360px);">
+          <summary style="cursor:pointer;font-weight:600;color:var(--curtain);">Manage student download access (${matching.filter(s => granted.has(String(s._id))).length} granted)</summary>
+          <div style="margin-top:10px;display:grid;gap:8px;">
+            ${matching.length ? matching.map(s => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(25,26,34,.1);"><div><strong>${s.name}</strong><div class="meta">${s.email}</div></div>${granted.has(String(s._id)) ? `<button class="btn-outline" onclick="setCourseDownloadAccess('${c._id}','${s._id}',false)">Revoke</button>` : `<button class="btn-brass" onclick="setCourseDownloadAccess('${c._id}','${s._id}',true)">Grant download</button>`}</div>`).join('') : '<div class="small">No approved students are currently assigned to this level and instrument.</div>'}
+          </div>
+        </details>` : '';
+      return `
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <h3>${c.title}</h3>
+            <span class="badge level">${c.level}</span><span class="badge instrument">${c.instrument}</span>
+            <div class="meta">${c.description || ''}</div>
+            <div class="meta">${c.fileName} · ${formatSize(c.fileSize)}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-brass" onclick="downloadCourse('${c._id}')">Download</button>
+            <button class="btn-danger" onclick="deleteCourse('${c._id}')">Delete</button>
+          </div>
         </div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn-brass" onclick="downloadCourse('${c._id}')">Download</button>
-          ${currentUser.role==='manager' ? `<button class="btn-danger" onclick="deleteCourse('${c._id}')">Delete</button>` : ''}
-        </div>
+        ${accessPanel}
       </div>
-    `).join('');
+      `;
+    }).join('');
   } catch(err){ list.innerHTML = `<div class="msg err">${err.message}</div>`; }
 }
 // Downloads are authorized by the API and streamed from GridFS.
@@ -1236,6 +1251,16 @@ async function downloadCourse(id){
     a.href = result.url; a.download = '';
     document.body.appendChild(a); a.click(); a.remove();
   } catch(err){ alert(err.message); }
+}
+async function setCourseDownloadAccess(courseId, studentId, grant){
+  const action = grant ? 'grant' : 'revoke';
+  const promptText = grant ? 'Allow this student to download this course material?' : 'Revoke this student\'s download permission?';
+  if (!confirm(promptText)) return;
+  try {
+    const url = '/courses/' + courseId + '/download-access/' + studentId;
+    await api(url, { method: grant ? 'POST' : 'DELETE' });
+    await loadCourses();
+  } catch(err){ alert('Could not ' + action + ' download access: ' + err.message); }
 }
 async function deleteCourse(id){
   if (!confirm('Delete this course material?')) return;
