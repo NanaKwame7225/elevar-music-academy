@@ -627,8 +627,8 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
 
       <div class="authcard">
         <div class="tabbar">
-          <button class="tabbtn active" id="tabLoginBtn" onclick="switchTab('login')">Log in</button>
-          <button class="tabbtn" id="tabRegisterBtn" onclick="switchTab('register')">Register</button>
+          <button type="button" class="tabbtn active" id="tabLoginBtn" aria-controls="loginForm" aria-selected="true" onclick="switchTab('login')">Log in</button>
+          <button type="button" class="tabbtn" id="tabRegisterBtn" aria-controls="registerForm" aria-selected="false" onclick="switchTab('register')">Register</button>
         </div>
 
         <!-- LOGIN -->
@@ -934,10 +934,33 @@ function showMsg(elId, text, ok=false){
   el.innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${text}</div>`;
 }
 function switchTab(tab){
-  document.getElementById('tabLoginBtn').classList.toggle('active', tab==='login');
-  document.getElementById('tabRegisterBtn').classList.toggle('active', tab==='register');
-  document.getElementById('loginForm').classList.toggle('hidden', tab!=='login');
-  document.getElementById('registerForm').classList.toggle('hidden', tab!=='register');
+  const registering = tab === 'register';
+  const loginBtn = document.getElementById('tabLoginBtn');
+  const registerBtn = document.getElementById('tabRegisterBtn');
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+  const forgotForm = document.getElementById('forgotPasswordForm');
+  if (!loginBtn || !registerBtn || !loginForm || !registerForm) return false;
+
+  // Close password recovery and explicitly set visibility for reliable mobile taps.
+  if (forgotForm) {
+    forgotForm.classList.add('hidden');
+    forgotForm.hidden = true;
+    forgotForm.style.display = 'none';
+  }
+  loginBtn.classList.toggle('active', !registering);
+  registerBtn.classList.toggle('active', registering);
+  loginBtn.setAttribute('aria-selected', String(!registering));
+  registerBtn.setAttribute('aria-selected', String(registering));
+
+  loginForm.classList.toggle('hidden', registering);
+  loginForm.hidden = registering;
+  loginForm.style.display = registering ? 'none' : 'block';
+  registerForm.classList.toggle('hidden', !registering);
+  registerForm.hidden = !registering;
+  registerForm.style.display = registering ? 'block' : 'none';
+  if (registering) document.getElementById('regName')?.focus({preventScroll:true});
+  return false;
 }
 function formatSize(bytes){
   if (bytes >= 1024**4) return (bytes/1024**4).toFixed(2) + ' TB';
