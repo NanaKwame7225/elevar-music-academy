@@ -1013,7 +1013,7 @@ async function handleLogin(e){
         password: document.getElementById('loginPassword').value
       })
     });
-    if (data.user.role !== 'manager') throw new Error('This account is not a manager account. Please use the Student Portal if you are a student.');
+    if (String(data.user.role || '').trim().toLowerCase() !== 'manager') throw new Error('This account is not a manager account. Please use the Student Portal if you are a student.');
     authToken = data.token;
     currentUser = data.user;
     localStorage.setItem(AUTH_STORAGE_KEY, authToken);
@@ -1055,7 +1055,7 @@ async function tryResumeSession(){
   authToken = saved;
   try {
     const me = await api('/auth/me');
-    if (me.role !== 'manager') throw new Error('This is the Manager Portal.');
+    if (String(me.role || '').trim().toLowerCase() !== 'manager') throw new Error('This is the Manager Portal.');
     currentUser = me;
     enterApp();
   } catch(_) { authToken = null; localStorage.removeItem(AUTH_STORAGE_KEY); }
@@ -1071,7 +1071,7 @@ function enterApp(){
   const welcomeBand = document.getElementById('welcomeBand');
   if (welcomeBand) {
     const firstName = String(currentUser.name || 'there').trim().split(/\s+/)[0];
-    const isManagerWelcome = currentUser.role === 'manager';
+    const isManagerWelcome = String(currentUser.role || '').trim().toLowerCase() === 'manager';
     welcomeBand.innerHTML = '<div><div class="welcome-kicker">' +
       (isManagerWelcome ? 'Academy control room' : 'Your musical journey') +
       '</div><h2>Welcome back, ' + smsEscape(firstName) + '.</h2><p>' +
@@ -1082,7 +1082,7 @@ function enterApp(){
   }
 
   const nav = document.getElementById('navRow');
-  const isManager = currentUser.role === 'manager';
+  const isManager = String(currentUser.role || '').trim().toLowerCase() === 'manager';
   nav.innerHTML = `
     <button class="navbtn" onclick="goView('Dashboard')">Overview</button>
     <button class="navbtn" onclick="goView('Courses')">Courses</button>
