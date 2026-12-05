@@ -1157,7 +1157,7 @@ async function loadCourses(){
           <div class="meta">${c.fileName} · ${formatSize(c.fileSize)}</div>
         </div>
         <div style="display:flex; gap:8px;">
-          ${currentUser.role==='manager' ? `<button class="btn-brass" onclick="downloadCourse('${c._id}')">Download</button><button class="btn-danger" onclick="deleteCourse('${c._id}')">Delete</button>` : `<button class="btn-brass" onclick="viewCourse('${c._id}')">Open lesson</button>`}
+          ${currentUser.role==='manager' ? `<button class="btn-brass" onclick="downloadCourse('${c._id}')">Download</button><button class="btn-danger" onclick="deleteCourse('${c._id}')">Delete</button>` : `<button class="btn-brass" onclick="viewCourse('${c._id}')">Open lesson</button>${c.downloadAllowed ? `<button class="btn-outline" onclick="downloadCourse('${c._id}')">Download granted</button>` : ''}`}
         </div>
       </div>
     `).join('');
