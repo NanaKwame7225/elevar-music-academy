@@ -457,6 +457,30 @@
   }
   @media(prefers-reduced-motion:reduce){#authScreen .hero::after,.welcome-band::before{animation:none;}}
 
+
+/* FULL-PAGE ELEVAR MUSIC STAGE + RESIZABLE SIDEBAR */
+html,body{min-height:100%;background:#090b14!important}
+body{background:radial-gradient(ellipse at 10% 12%,rgba(201,162,75,.16),transparent 34rem),radial-gradient(ellipse at 92% 22%,rgba(91,120,214,.22),transparent 38rem),linear-gradient(135deg,#090b14 0%,#121729 48%,#0b0e18 100%)!important;background-attachment:fixed!important}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.2;background:repeating-linear-gradient(180deg,transparent 0 46px,rgba(228,192,110,.12) 47px 48px),radial-gradient(ellipse at 50% 110%,rgba(91,120,214,.22),transparent 55%)}
+body::after{content:"";position:fixed;z-index:-1;pointer-events:none;right:-9vw;top:8vh;width:min(48vw,650px);aspect-ratio:1;border-radius:50%;opacity:.13;background:repeating-radial-gradient(circle,rgba(244,243,247,.5) 0 1px,transparent 2px 12px),conic-gradient(#111522,#394568,#111522,#c9a24b,#111522);box-shadow:0 0 0 24px rgba(201,162,75,.035),0 0 150px rgba(91,120,214,.16);animation:elevar-vinyl-turn 90s linear infinite}
+#appScreen.wrap{width:100%;max-width:none;min-height:100vh;margin:0;padding:0;display:block!important}#appScreen.hidden{display:none!important}
+.app-layout{display:grid;grid-template-columns:var(--elevar-sidebar-width,270px) 7px minmax(0,1fr);min-height:100vh;width:100%;align-items:stretch}
+.app-sidebar{position:sticky;top:0;height:100vh;min-width:0;overflow:auto;padding:22px 14px 24px;color:var(--ivory);background:linear-gradient(180deg,rgba(10,13,24,.97),rgba(25,31,52,.94) 65%,rgba(12,15,27,.98));border-right:1px solid rgba(228,192,110,.32);box-shadow:14px 0 42px rgba(0,0,0,.22);backdrop-filter:blur(18px)}
+.sidebar-brand{display:flex;align-items:center;gap:12px;padding:4px 7px 22px;border-bottom:1px solid rgba(228,192,110,.24);margin-bottom:18px}.sidebar-brand img{width:48px;height:48px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.06);padding:4px}.sidebar-brand strong{display:block;font-family:Georgia,serif;font-size:17px}.sidebar-brand small{display:block;color:#d8bd79;font-size:9px;letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+.sidebar-caption{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(244,243,247,.48);padding:8px 10px 10px}
+.app-sidebar .navrow{display:flex;flex-direction:column;flex-wrap:nowrap;gap:7px;margin:0;padding:0;background:none;border:0;box-shadow:none}
+.app-sidebar .navbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;text-align:left;padding:11px 13px;border:1px solid transparent;border-radius:12px;color:rgba(244,243,247,.8);background:transparent;font-size:13px;font-weight:600;transition:background .18s,border-color .18s,transform .18s}
+.app-sidebar .navbtn::before{content:"♫";width:20px;flex:0 0 20px;text-align:center;color:#d9b75f;font-size:17px}
+.app-sidebar .navbtn:nth-child(2)::before{content:"▤"}.app-sidebar .navbtn:nth-child(3)::before{content:"♬"}.app-sidebar .navbtn:nth-child(4)::before{content:"✓"}.app-sidebar .navbtn:nth-child(5)::before{content:"♙"}.app-sidebar .navbtn:nth-child(6)::before{content:"✉"}.app-sidebar .navbtn:nth-child(7)::before{content:"▣"}.app-sidebar .navbtn:nth-child(8)::before{content:"⚙"}.app-sidebar .navbtn:nth-child(9)::before{content:"♩"}
+.app-sidebar .navbtn:hover{background:rgba(255,255,255,.07);border-color:rgba(228,192,110,.18);transform:translateX(2px)}.app-sidebar .navbtn.active{color:#171927;background:linear-gradient(110deg,#e4c06e,#c9a24b);border-color:#f1d48b;box-shadow:0 7px 22px rgba(201,162,75,.2)}.app-sidebar .navbtn.active::before{color:#171927}
+.sidebar-bottom{margin-top:26px;padding:14px 10px;border-top:1px solid rgba(228,192,110,.2);font-size:10px;line-height:1.7;color:rgba(244,243,247,.48)}
+.sidebar-toggle{width:100%;margin:0 0 16px;padding:9px 10px;border:1px solid rgba(228,192,110,.28);border-radius:10px;color:#f4e4b6;background:rgba(201,162,75,.1);font-size:11px;letter-spacing:.5px}
+.sidebar-resizer{position:sticky;top:0;height:100vh;cursor:col-resize;touch-action:none;background:linear-gradient(180deg,rgba(228,192,110,.13),rgba(173,193,252,.12))}.sidebar-resizer::after{content:"";position:absolute;left:2px;top:45%;height:72px;width:3px;border-radius:4px;background:rgba(228,192,110,.6)}.sidebar-resizer:hover,.sidebar-resizer.dragging{background:rgba(228,192,110,.24)}
+.app-main{min-width:0;min-height:100vh;padding:28px clamp(18px,3vw,48px) 60px;color:var(--ink)}.app-main .welcome-band{margin-bottom:28px}.app-main .view{max-width:1600px;margin:0 auto}.app-main .card,.app-main .dash-stat{backdrop-filter:blur(12px)}
+.app-layout.sidebar-collapsed{grid-template-columns:72px 7px minmax(0,1fr)}.sidebar-collapsed .app-sidebar{padding:18px 8px}.sidebar-collapsed .sidebar-brand{justify-content:center;padding:4px 0 18px}.sidebar-collapsed .sidebar-brand>div,.sidebar-collapsed .sidebar-caption,.sidebar-collapsed .sidebar-bottom{display:none}.sidebar-collapsed .sidebar-toggle{font-size:0;padding:10px 4px}.sidebar-collapsed .sidebar-toggle::before{content:"☰";font-size:17px}.sidebar-collapsed .navbtn{justify-content:center;padding:10px 4px;font-size:0}.sidebar-collapsed .navbtn::before{font-size:19px}
+@media(max-width:760px){.app-layout{grid-template-columns:var(--elevar-sidebar-width,220px) 0 minmax(0,1fr)}.app-sidebar{z-index:20;padding:15px 10px}.sidebar-resizer{display:none}.app-main{padding:16px 13px 38px}.app-layout.sidebar-collapsed{grid-template-columns:58px 0 minmax(0,1fr)}.app-layout.sidebar-collapsed .app-sidebar{padding:14px 6px}}
+@media(prefers-reduced-motion:reduce){body::after{animation:none}}
+
 </style>
 </head>
 <body>
@@ -548,7 +572,16 @@
 <!-- ============ LOGGED-IN APP SHELL ============ -->
 <div id="appScreen" class="wrap hidden">
 
-  <div class="navrow" id="navRow"><!-- filled by JS based on role --></div>
+  <div class="app-layout" id="elevarAppLayout">
+<aside class="app-sidebar" id="elevarSidebar">
+<div class="sidebar-brand"><img src="elevar-logo-web.png" alt="Elevar"><div><strong>Elevar Music</strong><small>Academy workspace</small></div></div>
+<button class="sidebar-toggle" id="elevarSidebarToggle" type="button">Collapse navigation</button>
+<div class="sidebar-caption">Your academy</div>
+<div class="navrow" id="navRow"><!-- filled by JS based on role --></div>
+<div class="sidebar-bottom">PLAY WITH PURPOSE<br>Learn · Practice · Perform</div>
+</aside>
+<div class="sidebar-resizer" id="elevarSidebarResizer" role="separator" aria-orientation="vertical" aria-label="Resize navigation panel" tabindex="0"></div>
+<main class="app-main" id="elevarMain">
   <section class="welcome-band" id="welcomeBand" aria-live="polite"><div><div class="welcome-kicker">Elevar Music Academy</div><h2>Welcome to your music journey</h2><p>Every practice session is a step towards your next great performance.</p></div></section>
 
   <div id="viewCourses" class="view">
@@ -722,6 +755,9 @@
       <div id="themeMsg"></div>
     </div>
   </div>
+
+</main>
+</div>
 
 </div>
 
@@ -1589,6 +1625,9 @@ async function uploadLogo(){
     setTimeout(() => location.reload(), 1000);
   } catch(err){ showMsg('logoMsg', err.message); }
 }
+
+
+(function(){const layout=document.getElementById('elevarAppLayout'),sidebar=document.getElementById('elevarSidebar'),grip=document.getElementById('elevarSidebarResizer'),toggle=document.getElementById('elevarSidebarToggle');if(!layout||!sidebar||!grip||!toggle)return;const saved=Number(localStorage.getItem('elevar_sidebar_width'));if(saved>=190&&saved<=430)layout.style.setProperty('--elevar-sidebar-width',saved+'px');if(localStorage.getItem('elevar_sidebar_collapsed')==='1')layout.classList.add('sidebar-collapsed');function sync(){const c=layout.classList.contains('sidebar-collapsed');toggle.textContent=c?'Expand navigation':'Collapse navigation';toggle.setAttribute('aria-expanded',String(!c));}toggle.addEventListener('click',()=>{layout.classList.toggle('sidebar-collapsed');localStorage.setItem('elevar_sidebar_collapsed',layout.classList.contains('sidebar-collapsed')?'1':'0');sync();});let x=0,w=0;grip.addEventListener('pointerdown',e=>{if(layout.classList.contains('sidebar-collapsed'))return;x=e.clientX;w=sidebar.getBoundingClientRect().width;grip.classList.add('dragging');grip.setPointerCapture(e.pointerId);});grip.addEventListener('pointermove',e=>{if(!grip.classList.contains('dragging'))return;const n=Math.max(190,Math.min(430,w+e.clientX-x));layout.style.setProperty('--elevar-sidebar-width',n+'px');localStorage.setItem('elevar_sidebar_width',String(Math.round(n)));});const stop=()=>grip.classList.remove('dragging');grip.addEventListener('pointerup',stop);grip.addEventListener('pointercancel',stop);sync();})();
 
 /* ---------- boot ---------- */
 document.getElementById('smsInstrument')?.addEventListener('change',renderSmsAudience);
