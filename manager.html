@@ -812,6 +812,18 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
     <div id="studentsList"></div>
   </div>
 
+  <div id="viewTrainers" class="view hidden">
+    <div class="panel-title"><h2 class="serif">Trainer Studio</h2><div class="sub">Create trainer profiles and manage their academy uploads</div></div>
+    <div class="card"><h3>Create trainer profile</h3>
+      <form onsubmit="return createTrainer(event)">
+        <div class="row2"><div class="field"><label>Trainer name</label><input id="trainerName" required></div><div class="field"><label>Email</label><input id="trainerEmail" type="email" required></div></div>
+        <div class="row2"><div class="field"><label>Phone</label><input id="trainerPhone" required></div><div class="field"><label>Assigned instrument</label><select id="trainerInstrument" required><option>Piano</option><option>Drums</option><option>Bass Guitar</option><option>Lead Guitar</option><option>Trumpet</option><option>Saxophone</option></select></div></div>
+        <div class="field"><label>Trainer bio (optional)</label><textarea id="trainerBio"></textarea></div>
+        <button class="btn-brass" type="submit">Create profile & generate private link</button><div id="trainerCreateMsg"></div>
+      </form>
+    </div><div id="trainersList"></div>
+  </div>
+
   <div id="viewSMS" class="view hidden">
     <div class="panel-title"><h2 class="serif">SMS Centre</h2><div class="sub">Send messages to approved students</div></div>
     <div class="card">
@@ -1061,6 +1073,7 @@ function enterApp(){
     <button class="navbtn" onclick="goView('Exams')">Exams</button>
     ${isManager ? '<button class="navbtn" onclick="goView(\'Approvals\')">Approvals</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Students\')">Students</button>' : ''}
+    ${isManager ? '<button class="navbtn" onclick="goView(\'Trainers\')">Trainers</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'SMS\')">SMS Centre</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Grading\')">Grade Submissions</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Appearance\')">Appearance</button>' : ''}
@@ -1096,6 +1109,7 @@ function goView(name){
   if (name==='Grades') loadGrades();
   if (name==='Approvals') loadApprovals();
   if (name==='Students') loadStudents();
+  if (name==='Trainers') loadTrainers();
   if (name==='SMS') loadSmsAudience();
   if (name==='Grading') loadGrading();
   if (name==='Appearance') loadAppearanceForm();
@@ -1190,6 +1204,31 @@ let uploadsInFlight = 0;
 window.addEventListener('beforeunload', e => {
   if (uploadsInFlight > 0){ e.preventDefault(); e.returnValue = ''; }
 });
+
+
+async function createTrainer(event){
+  event.preventDefault();
+  const body={name:document.getElementById('trainerName').value.trim(),email:document.getElementById('trainerEmail').value.trim(),phone:document.getElementById('trainerPhone').value.trim(),instrument:document.getElementById('trainerInstrument').value,bio:document.getElementById('trainerBio').value};
+  try{
+    const result=await api('/auth/trainers',{method:'POST',body:JSON.stringify(body)});
+    const link=result.inviteUrl;
+    showMsg('trainerCreateMsg','Trainer created. Private activation link (valid 7 days): <a href="'+link+'" target="_blank" rel="noopener">Open activation page</a> <button type="button" class="btn-outline" onclick="navigator.clipboard.writeText('+JSON.stringify(link)+').then(()=>showMsg(\'trainerCreateMsg\',\'Activation link copied.\',true))">Copy link</button>',true);
+    event.target.reset();loadTrainers();
+  }catch(err){showMsg('trainerCreateMsg',err.message);}
+  return false;
+}
+async function loadTrainers(){
+  const el=document.getElementById('trainersList');el.innerHTML='<div class="empty">Loading trainer profiles…</div>';
+  try{
+    const trainers=await api('/auth/trainers');
+    if(!trainers.length){el.innerHTML='<div class="empty">No trainer profiles created yet.</div>';return;}
+    el.innerHTML=trainers.map(t=>'<div class="card"><div class="card-row"><div><h3>'+smsEscape(t.name)+'</h3><div class="meta">'+smsEscape(t.email)+' · '+smsEscape(t.phone)+'</div><span class="badge instrument">'+smsEscape(t.instrument)+'</span> <span class="badge level">'+smsEscape(t.status)+'</span><div class="small">'+smsEscape(t.trainerBio||'')+'</div></div><button class="btn-outline" onclick="resendTrainerInvite(\''+t._id+'\')">Generate new link</button></div></div>').join('');
+  }catch(err){el.innerHTML='<div class="msg err">'+smsEscape(err.message)+'</div>';}
+}
+async function resendTrainerInvite(id){
+  try{const r=await api('/auth/trainers/'+id+'/resend-invite',{method:'POST'});prompt('Copy this private trainer activation link (valid 7 days):',r.inviteUrl);loadTrainers();}
+  catch(e){alert(e.message);}
+}
 
 /* ---------- courses ---------- */
 async function loadCourses(){
