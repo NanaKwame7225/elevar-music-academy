@@ -1255,7 +1255,7 @@ async function loadCourses(){
             <h3>${c.title}</h3>
             <span class="badge level">${c.level}</span><span class="badge instrument">${c.instrument}</span>
             <div class="meta">${c.description || ''}</div>
-            <div class="meta">${c.fileName} · ${formatSize(c.fileSize)}</div>
+            <div class="meta">${c.fileName} · ${formatSize(c.fileSize)}</div><div class="meta">Uploaded by: ${c.uploadedBy && c.uploadedBy.name ? c.uploadedBy.name : "Academy manager"}</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn-brass" onclick="downloadCourse('${c._id}')">Download</button>
