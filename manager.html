@@ -956,7 +956,7 @@ async function api(path, options = {}) {
   }
   const res = await fetch(API_BASE + path, { ...options, headers });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Request failed');
+  if (!res.ok) { const error = new Error(data.error || 'Request failed'); error.status = res.status; throw error; }
   return data;
 }
 function showMsg(elId, text, ok=false){
@@ -1067,15 +1067,31 @@ function logout(){
   document.getElementById('userbox').classList.add('hidden');
 }
 async function tryResumeSession(){
-  const saved = localStorage.getItem('elevar_token');
+  const saved = localStorage.getItem(AUTH_STORAGE_KEY);
   if (!saved) return;
   authToken = saved;
   try {
     const me = await api('/auth/me');
-    if (String(me.role || '').trim().toLowerCase() !== 'manager') throw new Error('This is the Manager Portal.');
+    if (String(me.role || '').trim().toLowerCase() !== 'manager') {
+      authToken = null;
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      showMsg('loginMsg', 'This saved account is not a manager account. Please use the correct portal.');
+      return;
+    }
     currentUser = me;
     enterApp();
-  } catch(_) { authToken = null; localStorage.removeItem(AUTH_STORAGE_KEY); }
+  } catch(err) {
+    // Only discard a session when the server explicitly rejects it.
+    // A sleeping or temporarily unreachable API must not sign the manager out.
+    if (err.status === 401 || err.status === 403) {
+      authToken = null;
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      showMsg('loginMsg', 'Your saved session has expired. Please sign in again.');
+    } else {
+      authToken = saved;
+      showMsg('loginMsg', 'Your saved session is intact, but the academy server could not be reached. Refresh this page to reconnect; you have not been signed out.');
+    }
+  }
 }
 
 /* ---------- app shell / nav ---------- */
