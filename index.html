@@ -910,13 +910,14 @@ function wakeAcademyApi(){
 }
 /* ---------- helpers ---------- */
 async function api(path, options = {}) {
-  const headers = { ...(options.headers || {}) };
+  const { timeoutMs = 30000, ...fetchOptions } = options;
+  const headers = { ...(fetchOptions.headers || {}) };
   if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
-  if (options.body && !(options.body instanceof FormData) && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+  if (fetchOptions.body && !(fetchOptions.body instanceof FormData) && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   let res;
-  try { res = await fetch(API_BASE + path, { ...options, headers, signal: controller.signal }); }
+  try { res = await fetch(API_BASE + path, { ...fetchOptions, headers, signal: controller.signal }); }
   catch (cause) {
     if (cause && cause.name === 'AbortError') throw new Error('The academy server did not respond within 30 seconds. Please check your connection and try again.');
     throw new Error('Could not reach the academy server. Check your internet connection and try again.');
@@ -1008,6 +1009,28 @@ async function handleLogin(e){
   finally { if (submit) { submit.disabled = false; submit.textContent = 'Enter the academy'; } }
   return false;
 }
+async function loadRegistrationCourses(){
+  const select=document.getElementById('regInstrument');
+  if(!select) return;
+  const existing=Array.from(select.options).map(o=>o.value||o.textContent).filter(Boolean);
+  try{
+    const courses=await api('/academy-courses/enrollment-options');
+    const known=new Set(existing.map(v=>v.trim().toLowerCase()));
+    (Array.isArray(courses)?courses:[]).forEach(course=>{
+      const title=String(course.title||'').trim();
+      if(!title||known.has(title.toLowerCase())) return;
+      const option=document.createElement('option');
+      option.value=title;
+      option.textContent=title;
+      select.appendChild(option);
+      known.add(title.toLowerCase());
+    });
+    select.disabled=false;
+  }catch(err){
+    // Keep the built-in course choices available if the catalogue is temporarily offline.
+    console.warn('Could not refresh registration course list:',err.message);
+  }
+}
 async function handleRegister(e){
   e.preventDefault();
   const submit = e.target.querySelector('button[type=submit]');
@@ -1031,9 +1054,12 @@ async function handleRegister(e){
   const message = document.getElementById('registerMsg');
   if (message) message.innerHTML = '';
   try {
-    await wakeAcademyApi();
+    try { await wakeAcademyApi(); } catch (wakeError) {
+      // Attempt registration anyway: the POST can wake a sleeping service itself.
+      console.warn('Health check did not finish before registration; trying the registration request directly.', wakeError.message);
+    }
     if (submit) submit.textContent = 'Submitting registration…';
-    const data = await api('/auth/register', { method:'POST', body: JSON.stringify(payload) });
+    const data = await api('/auth/register', { method:'POST', body: JSON.stringify(payload), timeoutMs:90000 });
     showMsg('registerMsg', data.message || 'Registration received. Your request is awaiting academy review.', true);
     document.getElementById('registerForm').reset();
   } catch(err) {
@@ -1907,6 +1933,7 @@ document.getElementById('smsInstrument')?.addEventListener('change',renderSmsAud
 document.getElementById('smsLevel')?.addEventListener('change',renderSmsAudience);
 document.getElementById('smsMessage')?.addEventListener('input',e=>{document.getElementById('smsCharCount').textContent=e.target.value.length;});
 loadAppearance();
+loadRegistrationCourses();
 wakeAcademyApi();
 setInterval(() => { if (!document.hidden) wakeAcademyApi(); }, 5 * 60 * 1000);
 tryResumeSession();
