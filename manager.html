@@ -1238,8 +1238,25 @@ async function loadTrainers(){
   try{
     const trainers=await api('/auth/trainers');
     if(!trainers.length){el.innerHTML='<div class="empty">No trainer profiles created yet.</div>';return;}
-    el.innerHTML=trainers.map(t=>'<div class="card"><div class="card-row"><div><h3>'+smsEscape(t.name)+'</h3><div class="meta">'+smsEscape(t.email)+' · '+smsEscape(t.phone)+'</div><span class="badge instrument">'+smsEscape(t.instrument)+'</span> <span class="badge level">'+smsEscape(t.status)+'</span><div class="small">'+smsEscape(t.trainerBio||'')+'</div></div><button class="btn-outline" onclick="resendTrainerInvite(\''+t._id+'\')">Generate new link</button></div></div>').join('');
+    el.innerHTML=trainers.map(t=>'<div class="card" id="trainer-card-'+t._id+'"><div class="card-row"><div><h3>'+smsEscape(t.name)+'</h3><div class="meta">'+smsEscape(t.email)+' · '+smsEscape(t.phone)+'</div><span class="badge instrument">'+smsEscape(t.instrument)+'</span> <span class="badge level">'+smsEscape(t.status)+'</span><div class="small">'+smsEscape(t.trainerBio||'')+'</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-outline" onclick="loadTrainerFiles(\''+t._id+'\')">View uploaded files</button><button class="btn-outline" onclick="resendTrainerInvite(\''+t._id+'\')">Generate new link</button><button class="btn-danger" onclick="deleteTrainer(\''+t._id+'\',\''+smsEscape(t.name).replace(/'/g,'&#39;')+'\')">Delete trainer</button></div></div><div id="trainer-files-'+t._id+'" style="margin-top:12px"></div></div>').join('');
   }catch(err){el.innerHTML='<div class="msg err">'+smsEscape(err.message)+'</div>';}
+}
+async function loadTrainerFiles(id){
+  const el=document.getElementById('trainer-files-'+id);if(!el)return;
+  el.innerHTML='<div class="small">Loading trainer uploads…</div>';
+  try{
+    const files=await api('/auth/trainers/'+id+'/files');
+    if(!files.length){el.innerHTML='<div class="small">No files have been uploaded by this trainer.</div>';return;}
+    el.innerHTML='<div class="staff-divider"></div><h4>Trainer uploads ('+files.length+')</h4>'+files.map(f=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid rgba(25,26,34,.1)"><div><strong>'+smsEscape(f.title)+'</strong><div class="meta">'+smsEscape(f.fileName)+' · '+smsEscape(f.level)+' · '+smsEscape(f.instrument)+' · '+formatSize(f.fileSize)+'</div><div class="small">Uploaded '+new Date(f.createdAt).toLocaleString()+'</div></div><button class="btn-brass" onclick="downloadCourse(\''+f._id+'\')">Download file</button></div>').join('');
+  }catch(err){el.innerHTML='<div class="msg err">'+smsEscape(err.message)+'</div>';}
+}
+async function deleteTrainer(id,name){
+  if(!confirm('Delete trainer profile for '+name+'? Their uploaded lesson files and course records will be retained in the academy.'))return;
+  try{
+    const result=await api('/auth/trainers/'+id,{method:'DELETE'});
+    showMsg('trainerCreateMsg',result.message+' Uploaded files were retained.',true);
+    loadTrainers();
+  }catch(err){alert(err.message);}
 }
 async function resendTrainerInvite(id){
   try{const r=await api('/auth/trainers/'+id+'/resend-invite',{method:'POST'});prompt('Copy this private trainer activation link (valid 7 days):',r.inviteUrl);loadTrainers();}
