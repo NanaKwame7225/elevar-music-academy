@@ -1157,14 +1157,68 @@ async function loadCourses(){
           <div class="meta">${c.fileName} · ${formatSize(c.fileSize)}</div>
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="btn-brass" onclick="downloadCourse('${c._id}')">Download</button>
-          ${currentUser.role==='manager' ? `<button class="btn-danger" onclick="deleteCourse('${c._id}')">Delete</button>` : ''}
+          ${currentUser.role==='manager' ? `<button class="btn-brass" onclick="downloadCourse('${c._id}')">Download</button><button class="btn-danger" onclick="deleteCourse('${c._id}')">Delete</button>` : `<button class="btn-brass" onclick="viewCourse('${c._id}')">Open lesson</button>`}
         </div>
       </div>
     `).join('');
   } catch(err){ list.innerHTML = `<div class="msg err">${err.message}</div>`; }
 }
-// Downloads are authorized by the API and streamed from GridFS.
+// Student lessons are streamed inline through short-lived, permission-checked URLs.
+async function viewCourse(id){
+  try {
+    const result = await api('/courses/' + id + '/view-url');
+    const mediaUrl = API_BASE.replace(/\\/api$/, '') + result.url;
+    const type = String(result.contentType || '').toLowerCase();
+    const modal = document.createElement('div');
+    modal.id = 'lessonViewModal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(3,8,24,.96);display:flex;flex-direction:column;padding:clamp(10px,2vw,28px);';
+    const style = document.createElement('style');
+    style.textContent = '@keyframes lessonWatermarkDrift{from{transform:translateX(-2%)}to{transform:translateX(2%)}}#lessonViewModal .lesson-watermark{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;pointer-events:none;overflow:hidden;z-index:3}#lessonViewModal .lesson-watermark span{color:rgba(255,255,255,.28);font-size:clamp(12px,1.7vw,22px);font-weight:800;letter-spacing:.08em;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.75);transform:rotate(-24deg);white-space:nowrap}#lessonViewModal .lesson-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#050914;border:1px solid rgba(212,170,83,.45);border-radius:16px}#lessonViewModal iframe,#lessonViewModal video,#lessonViewModal img,#lessonViewModal audio{width:100%;height:100%;border:0;object-fit:contain;background:#050914}#lessonViewModal .lesson-watermark span{animation:lessonWatermarkDrift 7s ease-in-out infinite alternate}';
+    modal.appendChild(style);
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff;padding:4px 2px 14px;';
+    const heading = document.createElement('strong');
+    heading.textContent = 'LESSON VIEWER · ' + (result.fileName || 'Course material');
+    const close = document.createElement('button');
+    close.type = 'button'; close.className = 'btn-brass'; close.textContent = 'Close lesson';
+    close.onclick = () => { const media=modal.querySelector('video,audio'); if(media) media.pause(); modal.remove(); };
+    bar.append(heading, close);
+    modal.appendChild(bar);
+    const stage = document.createElement('div'); stage.className = 'lesson-stage';
+    let media;
+    if (type === 'application/pdf') {
+      media = document.createElement('iframe');
+      media.title = 'Lesson document';
+      media.src = mediaUrl + '#toolbar=0&navpanes=0&scrollbar=1';
+      media.setAttribute('sandbox','allow-scripts allow-same-origin');
+    } else if (type.startsWith('video/')) {
+      media = document.createElement('video');
+      media.src = mediaUrl; media.controls = true; media.playsInline = true;
+      media.setAttribute('controlsList','nodownload noplaybackrate');
+      media.setAttribute('disablePictureInPicture','');
+    } else if (type.startsWith('audio/')) {
+      media = document.createElement('audio');
+      media.src = mediaUrl; media.controls = true;
+      media.setAttribute('controlsList','nodownload');
+    } else if (type.startsWith('image/')) {
+      media = document.createElement('img'); media.src = mediaUrl; media.alt = 'Lesson material';
+    } else {
+      const note=document.createElement('div');
+      note.style.cssText='color:#fff;padding:32px;text-align:center;max-width:700px;margin:10vh auto;';
+      note.textContent='This file format cannot be securely previewed in the browser. Please ask the manager to upload this lesson as a PDF.';
+      stage.appendChild(note);
+    }
+    if(media) stage.appendChild(media);
+    const watermark=document.createElement('div'); watermark.className='lesson-watermark';
+    for(let i=0;i<6;i++){const mark=document.createElement('span');mark.textContent='Lesson by Mr. Agya Yaw Asomani';watermark.appendChild(mark);}
+    stage.appendChild(watermark);
+    stage.addEventListener('contextmenu',e=>e.preventDefault());
+    modal.addEventListener('contextmenu',e=>e.preventDefault());
+    document.body.appendChild(modal);
+  } catch(err){ alert(err.message); }
+}
+
+// Downloads are available to managers only; backend role checks enforce this too.
 async function downloadCourse(id){
   try {
     const result = await api('/courses/' + id + '/download-url');
