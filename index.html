@@ -795,7 +795,7 @@ function enterApp(){
   document.getElementById('userRole').textContent = currentUser.role;
   const welcomeBand = document.getElementById('welcomeBand');
   if (welcomeBand) {
-    const firstName = String(currentUser.name || 'there').trim().split(/\\s+/)[0];
+    const firstName = String(currentUser.name || 'there').trim().split(/\s+/)[0];
     const isManagerWelcome = currentUser.role === 'manager';
     welcomeBand.innerHTML = '<div><div class="welcome-kicker">' +
       (isManagerWelcome ? 'Academy control room' : 'Your musical journey') +
