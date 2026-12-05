@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Elevar Music Academy</title>
+<title>Elevar Music Academy — Student Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -300,9 +300,10 @@
     <div class="hero-inner">
       <div>
         <img id="heroLogo" src="elevar-logo-web.png" alt="Elevar Music Academy" style="max-width:300px; width:60%; margin-bottom:26px; border-radius:10px;">
-        <div class="eyebrow">Student &amp; Manager Portal</div>
+        <div class="eyebrow">Student Portal</div>
         <h1>Where every <em>lesson</em><br>finds its <em>student</em>.</h1>
         <p>Course material sorted by level and instrument, exams you can sit online, and grades the moment they're ready — with an SMS the moment something changes.</p>
+        <p style="margin-top:20px;"><a href="manager.html" style="color:var(--brass-bright);font-weight:600;">Academy Manager? Open the Manager Portal →</a></p>
         <div class="staff" style="margin-top:34px; max-width:420px;">
           <div class="line"></div><div class="line"></div><div class="line"></div><div class="line"></div><div class="line"></div>
           <div class="note"></div>
@@ -341,28 +342,14 @@
 
         <!-- REGISTER -->
         <form id="registerForm" class="hidden" onsubmit="return handleRegister(event)">
-          <div class="rolepick">
-            <label><input type="radio" name="regRole" value="student" checked onchange="toggleRegFields()"><span>I'm a student</span></label>
-            <label><input type="radio" name="regRole" value="manager" onchange="toggleRegFields()"><span>I'm a manager</span></label>
-          </div>
-          <div class="field"><label>Full name</label><input type="text" id="regName" required></div>
+                    <div class="field"><label>Full name</label><input type="text" id="regName" required></div>
           <div class="field"><label>Email</label><input type="email" id="regEmail" required></div>
           <div class="field"><label>Phone (for SMS updates)</label><input type="tel" id="regPhone" placeholder="0557366229" required></div>
-          <div id="regStudentFields">
-            <div class="field"><label>Instrument you want to study</label>
-              <select id="regInstrument">
-                <option>Piano</option><option>Drums</option><option>Bass Guitar</option><option>Lead Guitar</option><option>Trumpet</option><option>Saxophone</option>
-              </select>
-            </div>
-            <div class="field"><label>Your current level</label>
-              <select id="regLevel">
-                <option>Beginner</option><option>Intermediate</option><option>Advanced</option>
-              </select>
-            </div>
-          </div>
+          <div class="field"><label>Instrument you want to study</label><select id="regInstrument"><option>Piano</option><option>Drums</option><option>Bass Guitar</option><option>Lead Guitar</option><option>Trumpet</option><option>Saxophone</option></select></div>
+          <div class="field"><label>Your current level</label><select id="regLevel"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div>
           <div class="field"><label>Password</label><input type="password" id="regPassword" required minlength="6"></div>
           <button class="btn-primary" type="submit">Request account</button>
-          <div class="small" style="margin-top:8px;">New accounts are reviewed by an academy manager before access is granted. The manager confirms your level and instrument when approving. You'll get an SMS once approved.</div>
+          <div class="small" style="margin-top:8px;">Student registrations are reviewed by an academy manager. You'll receive an SMS once your account is approved.</div>
           <div id="registerMsg"></div>
         </form>
       </div>
@@ -557,6 +544,7 @@
 // https://elevar-backend.onrender.com/api
 const API_BASE = 'https://elevar-backend.onrender.com/api';
 
+const AUTH_STORAGE_KEY = "elevar_token";
 let authToken = null;
 let currentUser = null;
 let examQuestions = []; // builder state for the exam-creation form
@@ -640,9 +628,10 @@ async function handleLogin(e){
         password: document.getElementById('loginPassword').value
       })
     });
+    if (data.user.role !== "student") throw new Error("This is the Student Portal. Please use the Manager Portal to sign in.");
     authToken = data.token;
     currentUser = data.user;
-    localStorage.setItem('elevar_token', authToken);
+    localStorage.setItem(AUTH_STORAGE_KEY, authToken);
     enterApp();
   } catch(err){ showMsg('loginMsg', err.message); }
   return false;
@@ -650,7 +639,7 @@ async function handleLogin(e){
 async function handleRegister(e){
   e.preventDefault();
   try {
-    const role = document.querySelector('input[name=regRole]:checked').value;
+    const role = 'student';
     const payload = {
       name: document.getElementById('regName').value,
       email: document.getElementById('regEmail').value,
@@ -668,17 +657,12 @@ async function handleRegister(e){
     });
     showMsg('registerMsg', data.message, true);
     document.getElementById('registerForm').reset();
-    toggleRegFields();
   } catch(err){ showMsg('registerMsg', err.message); }
   return false;
 }
-function toggleRegFields(){
-  const role = document.querySelector('input[name=regRole]:checked').value;
-  document.getElementById('regStudentFields').style.display = (role === 'student') ? 'block' : 'none';
-}
 function logout(){
   authToken = null; currentUser = null;
-  localStorage.removeItem('elevar_token');
+  localStorage.removeItem(AUTH_STORAGE_KEY);
   document.getElementById('appScreen').classList.add('hidden');
   document.getElementById('authScreen').classList.remove('hidden');
   document.getElementById('userbox').classList.add('hidden');
@@ -689,9 +673,10 @@ async function tryResumeSession(){
   authToken = saved;
   try {
     const me = await api('/auth/me');
+    if (me.role !== 'student') throw new Error('This is the Student Portal.');
     currentUser = me;
     enterApp();
-  } catch(_) { authToken = null; localStorage.removeItem('elevar_token'); }
+  } catch(_) { authToken = null; localStorage.removeItem(AUTH_STORAGE_KEY); }
 }
 
 /* ---------- app shell / nav ---------- */
