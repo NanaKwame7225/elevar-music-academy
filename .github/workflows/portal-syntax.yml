@@ -22,10 +22,10 @@ jobs:
           import re
           from pathlib import Path
           html = Path('index.html').read_text(encoding='utf-8')
-          scripts = re.findall(r'<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>', html, flags=re.IGNORECASE)
+          scripts = re.findall(r'<script(?:\s[^>]*)?>([\s\S]*?)</script>', html, flags=re.IGNORECASE)
           if not scripts:
               raise SystemExit('No inline script found in index.html')
-          Path('/tmp/elevar-portal-inline.js').write_text('\\n'.join(scripts), encoding='utf-8')
+          Path('/tmp/elevar-portal-inline.js').write_text('\n'.join(scripts), encoding='utf-8')
           PY
       - name: Check portal JavaScript syntax
         run: node --check /tmp/elevar-portal-inline.js
