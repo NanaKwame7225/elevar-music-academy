@@ -690,6 +690,11 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
 <div class="sidebar-resizer" id="elevarSidebarResizer" role="separator" aria-orientation="vertical" aria-label="Resize navigation panel" tabindex="0"></div>
 <main class="app-main" id="elevarMain">
   <section class="welcome-band" id="welcomeBand" aria-live="polite"><div><div class="welcome-kicker">Elevar Music Academy</div><h2>Welcome to your music journey</h2><p>Every practice session is a step towards your next great performance.</p></div></section>
+  <section id="pendingUploadNotice" class="card hidden" aria-live="polite" style="margin:0 0 20px;border:1px solid rgba(201,162,75,.65);">
+    <h3 style="margin-top:0;">Interrupted uploads</h3>
+    <p class="small">If the academy server restarted or this page was refreshed, select the original file again to continue from the last saved chunk.</p>
+    <div id="pendingUploadList"></div>
+  </section>
 
   <section id="upcomingCourseNotices" class="card" aria-live="polite" style="display:none;margin:0 0 24px;padding:0;overflow:hidden;border:1px solid rgba(201,162,75,.65);background:linear-gradient(125deg,#101119 0%,#202945 68%,#303653 100%);color:#F4F3F7;box-shadow:0 12px 32px rgba(16,17,25,.18);">
     <div style="padding:18px 22px;border-bottom:1px solid rgba(228,192,110,.25);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -932,6 +937,88 @@ async function api(path, options = {}) {
     error.status = res.status; error.retryAfter = res.headers.get('Retry-After'); throw error;
   }
   return data;
+}
+const PENDING_UPLOADS_KEY = 'elevar_pending_uploads_v1';
+const COMPLETED_EXAM_FILES_KEY = 'elevar_completed_exam_files_v1';
+function readPendingUploads(){
+  try { const value = JSON.parse(localStorage.getItem(PENDING_UPLOADS_KEY) || '[]'); return Array.isArray(value) ? value : []; }
+  catch (_) { return []; }
+}
+function savePendingUpload(record){
+  const records = readPendingUploads().filter(item => item.uploadId !== record.uploadId);
+  records.push(record);
+  localStorage.setItem(PENDING_UPLOADS_KEY, JSON.stringify(records));
+}
+function removePendingUpload(uploadId){
+  localStorage.setItem(PENDING_UPLOADS_KEY, JSON.stringify(readPendingUploads().filter(item => item.uploadId !== uploadId)));
+}
+function readCompletedExamFiles(){
+  try {
+    const value = JSON.parse(localStorage.getItem(COMPLETED_EXAM_FILES_KEY) || '[]');
+    const fresh = (Array.isArray(value) ? value : []).filter(item => item.savedAt && Date.now() - Number(item.savedAt) < 5.5 * 60 * 60 * 1000);
+    if (fresh.length !== (Array.isArray(value) ? value.length : 0)) localStorage.setItem(COMPLETED_EXAM_FILES_KEY, JSON.stringify(fresh));
+    return fresh;
+  } catch (_) { return []; }
+}
+function saveCompletedExamFile(examId, questionId, fileRef){
+  const records = readCompletedExamFiles().filter(item => !(item.examId === String(examId) && item.questionId === String(questionId) && item.ownerId === String(currentUser?._id)));
+  records.push({ examId: String(examId), questionId: String(questionId), ownerId: String(currentUser?._id), fileRef, savedAt: Date.now() });
+  localStorage.setItem(COMPLETED_EXAM_FILES_KEY, JSON.stringify(records));
+}
+function getCompletedExamFile(examId, questionId){
+  const item = readCompletedExamFiles().find(value => value.examId === String(examId) && value.questionId === String(questionId) && value.ownerId === String(currentUser?._id));
+  return item ? item.fileRef : null;
+}
+function clearCompletedExamFiles(examId){
+  localStorage.setItem(COMPLETED_EXAM_FILES_KEY, JSON.stringify(readCompletedExamFiles().filter(item => !(item.examId === String(examId) && item.ownerId === String(currentUser?._id)))));
+}
+async function renderPendingUploadsNotice(){
+  const notice = document.getElementById('pendingUploadNotice');
+  const list = document.getElementById('pendingUploadList');
+  if (!notice || !list) return;
+  const ownerId = String(currentUser?._id);
+  const records = readPendingUploads().filter(item => item.ownerId === ownerId);
+  const completed = readCompletedExamFiles().filter(item => item.ownerId === ownerId);
+  if (!records.length && !completed.length) { notice.classList.add('hidden'); list.innerHTML = ''; return; }
+  notice.classList.remove('hidden');
+  const pendingHtml = records.map(item => {
+    const id = smsEscape(item.uploadId);
+    const description = smsEscape(item.fileName) + ' · ' + formatSize(item.fileSize);
+    return '<div class="qbuilder-item" style="margin:8px 0;">' +
+      '<strong>' + description + '</strong><div class="small">' + (item.meta && item.meta.kind === 'exam-answer' ? 'Exam answer upload' : 'Course material upload') + '</div>' +
+      '<div class="field"><label>Select the original file to resume</label><input type="file" id="resumeFile-' + id + '"></div>' +
+      '<button class="btn-brass" type="button" onclick="resumePendingUpload(\'' + id + '\')">Resume upload</button>' +
+      '<div class="small" id="resumeMsg-' + id + '"></div></div>';
+  }).join('');
+  const completedHtml = completed.length
+    ? '<div class="small" style="margin-top:10px;">' + completed.length + ' completed exam answer file(s) are saved on this device for the next 5½ hours. Reopen the relevant exam and submit it to attach them.</div>'
+    : '';
+  list.innerHTML = pendingHtml + completedHtml;
+}
+async function resumePendingUpload(uploadId){
+  const record = readPendingUploads().find(item => item.uploadId === uploadId && item.ownerId === String(currentUser?._id));
+  const input = document.getElementById('resumeFile-' + uploadId);
+  const message = document.getElementById('resumeMsg-' + uploadId);
+  const file = input && input.files && input.files[0];
+  if (!record || !file) { if (message) message.textContent = 'Choose the original file first.'; return; }
+  if (file.name !== record.fileName || file.size !== record.fileSize || Number(file.lastModified) !== Number(record.lastModified)) {
+    if (message) message.textContent = 'This is not the same file. Select the original file used to start the upload.';
+    return;
+  }
+  uploadsInFlight++;
+  if (message) message.textContent = 'Checking saved progress and resuming…';
+  try {
+    await uploadLargeFile(file, record.meta, () => {}, uploadId);
+    if (message) message.textContent = record.meta.kind === 'exam-answer'
+      ? 'File recovered. Reopen the exam and submit your answers to attach it.'
+      : 'Course upload recovered successfully.';
+    await renderPendingUploadsNotice();
+    if (record.meta.kind === 'course') loadCourses();
+  } catch (err) {
+    if (message) message.textContent = err.message + ' Your saved upload has been kept so you can retry.';
+  } finally {
+    uploadsInFlight = Math.max(0, uploadsInFlight - 1);
+  }
 }
 function showMsg(elId, text, ok=false){
   const el = document.getElementById(elId);
@@ -1188,6 +1275,7 @@ function enterApp(){
 
   if (!isManager) loadUpcomingCourseNotices();
   goView('Courses');
+  renderPendingUploadsNotice();
 }
 
 function smsEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -1215,8 +1303,8 @@ function goView(name){
   if (name==='Account') { /* static form, nothing to load */ }
 }
 
-/* ---------- large-file upload engine (authenticated GridFS chunks) ---------- */
-const MIN_PART_SIZE = 64 * 1024 * 1024;   // 64 MB chunks (grows automatically for huge files)
+/* ---------- restart-resumable Tigris multipart upload engine ---------- */
+const MIN_PART_SIZE = 8 * 1024 * 1024;   // Backend/Tigris multipart chunk size
 // Uploads one chunk straight to storage with live progress. Resolves with the chunk's ETag.
 function putChunk(url, blob, onProgress){
   return new Promise((resolve, reject) => {
@@ -1240,41 +1328,76 @@ function putChunk(url, blob, onProgress){
 
 // meta = { kind, title, description, level, instrument, ... } — passed to the backend on init.
 // onProgress receives a fraction between 0 and 1.
-async function uploadLargeFile(file, meta, onProgress){
-  const init = await api('/uploads/init', {
-    method: 'POST',
-    body: JSON.stringify({
-      ...meta,
-      fileName: file.name,
-      fileSize: file.size,
-      contentType: file.type || 'application/octet-stream'
-    })
-  });
-  const uploadId = init.uploadId;
+async function uploadLargeFile(file, meta, onProgress, resumeUploadId = null){
+  let record = resumeUploadId
+    ? readPendingUploads().find(item => item.uploadId === resumeUploadId && item.ownerId === String(currentUser?._id))
+    : null;
+  if (resumeUploadId && !record) throw new Error('Saved upload details were not found on this device.');
+  if (record && (record.fileName !== file.name || Number(record.fileSize) !== file.size || Number(record.lastModified) !== Number(file.lastModified))) {
+    throw new Error('Select the exact original file to resume this upload.');
+  }
 
-  // GridFS receives ordered 8 MiB chunks through the authenticated academy API.
-  const partSize = init.partSizeHint || MIN_PART_SIZE;
+  if (!record) {
+    const init = await api('/uploads/init', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...meta, fileName: file.name, fileSize: file.size,
+        contentType: file.type || 'application/octet-stream'
+      })
+    });
+    record = {
+      uploadId: init.uploadId, ownerId: String(currentUser?._id), meta,
+      fileName: file.name, fileSize: file.size, lastModified: Number(file.lastModified),
+      contentType: file.type || 'application/octet-stream',
+      partSizeHint: init.partSizeHint || MIN_PART_SIZE, createdAt: Date.now()
+    };
+    savePendingUpload(record);
+  }
+
+  let status;
+  try {
+    status = await api('/uploads/status/' + encodeURIComponent(record.uploadId));
+  } catch (err) {
+    if (!resumeUploadId || err.status !== 404) throw err;
+    removePendingUpload(record.uploadId);
+    return uploadLargeFile(file, meta, onProgress, null);
+  }
+
+  const partSize = status.partSizeHint || record.partSizeHint || MIN_PART_SIZE;
   const totalParts = Math.ceil(file.size / partSize);
-  const parts = [];
-  let uploadedBytes = 0;
+  let uploadedBytes = Number(status.bytesReceived || 0);
+  const parts = Array.from({ length: Math.max(0, Number(status.nextPart || 1) - 1) }, (_, index) => ({ PartNumber: index + 1, ETag: 'saved' }));
   const report = current => onProgress(Math.min(1, (uploadedBytes + current) / Math.max(1, file.size)));
 
+  if (status.status === 'completed' || status.status === 'completing') {
+    const result = await api('/uploads/complete', { method: 'POST', body: JSON.stringify({ uploadId: record.uploadId, parts }) });
+    removePendingUpload(record.uploadId);
+    if (meta.kind === 'exam-answer' && result.fileRef) saveCompletedExamFile(meta.examId, meta.questionId, result.fileRef);
+    onProgress(1);
+    return result;
+  }
+
   try {
-    for (let i = 0; i < totalParts; i++){
-      const blob = file.slice(i * partSize, Math.min(file.size, (i + 1) * partSize));
+    for (let partNumber = Number(status.nextPart || 1); partNumber <= totalParts; partNumber++){
+      const blob = file.slice((partNumber - 1) * partSize, Math.min(file.size, partNumber * partSize));
       const { url } = await api('/uploads/part-url', {
-        method: 'POST', body: JSON.stringify({ uploadId, partNumber: i + 1 })
+        method: 'POST', body: JSON.stringify({ uploadId: record.uploadId, partNumber })
       });
       await putChunk(url, blob, report);
       uploadedBytes += blob.size;
-      parts.push({ PartNumber: i + 1, ETag: 'gridfs' });
+      parts.push({ PartNumber: partNumber, ETag: 'saved' });
       report(0);
     }
+    const result = await api('/uploads/complete', { method: 'POST', body: JSON.stringify({ uploadId: record.uploadId, parts }) });
+    removePendingUpload(record.uploadId);
+    if (meta.kind === 'exam-answer' && result.fileRef) saveCompletedExamFile(meta.examId, meta.questionId, result.fileRef);
+    onProgress(1);
+    return result;
   } catch(err){
-    api('/uploads/abort', { method:'POST', body: JSON.stringify({ uploadId }) }).catch(()=>{});
+    // Keep the persisted upload ID. The server has saved completed parts and
+    // can continue from its database record after a process restart.
     throw err;
   }
-  return api('/uploads/complete', { method:'POST', body: JSON.stringify({ uploadId, parts }) });
 }
 
 // Warn the manager if they try to close the tab mid-upload
@@ -1445,6 +1568,7 @@ async function uploadCourse(e){
     loadCourses();
   } catch(err){
     showMsg('courseUploadMsg', err.message);
+    renderPendingUploadsNotice();
   } finally {
     uploadsInFlight--;
     btn.disabled = false;
@@ -1579,6 +1703,7 @@ async function submitExam(e, examId){
   const form = e.target;
   const answers = [];
   const selectedFiles = [];
+  const fileAnswers = [];
   openExamData.questions.forEach(q => {
     if (q.type === 'mcq'){
       const checked = form.querySelector(`input[name="q_${q._id}"]:checked`);
@@ -1586,10 +1711,13 @@ async function submitExam(e, examId){
     } else {
       const fileInput = form.querySelector(`input[name="file_${q._id}"]`);
       if (fileInput && fileInput.files[0]) selectedFiles.push({ questionId: q._id, file: fileInput.files[0] });
+      else {
+        const savedRef = getCompletedExamFile(examId, q._id);
+        if (savedRef) fileAnswers.push(savedRef);
+      }
     }
   });
   try {
-    const fileAnswers = [];
     uploadsInFlight++;
     for (let i = 0; i < selectedFiles.length; i++) {
       const item = selectedFiles[i];
@@ -1600,14 +1728,18 @@ async function submitExam(e, examId){
         const el = document.getElementById('examSubmitMsg-'+examId);
         if (el) el.textContent = 'Uploading ' + item.file.name + ': ' + (frac * 100).toFixed(0) + '%';
       });
-      fileAnswers.push(uploaded.fileRef);
+      if (uploaded.fileRef) fileAnswers.push(uploaded.fileRef);
     }
     await api('/exams/' + examId + '/submit', {
       method:'POST', body: JSON.stringify({ answers, fileAnswers })
     });
+    clearCompletedExamFiles(examId);
     showMsg('examSubmitMsg-'+examId, 'Submitted! Check My Grades for your result.', true);
     setTimeout(loadExams, 1200);
-  } catch(err){ showMsg('examSubmitMsg-'+examId, err.message); }
+  } catch(err){
+    showMsg('examSubmitMsg-'+examId, err.message);
+    renderPendingUploadsNotice();
+  }
   finally { if (uploadsInFlight > 0) uploadsInFlight--; }
   return false;
 }
