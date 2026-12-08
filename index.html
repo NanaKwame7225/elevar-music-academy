@@ -955,7 +955,7 @@ function removePendingUpload(uploadId){
 function readCompletedExamFiles(){
   try {
     const value = JSON.parse(localStorage.getItem(COMPLETED_EXAM_FILES_KEY) || '[]');
-    const fresh = (Array.isArray(value) ? value : []).filter(item => item.savedAt && Date.now() - Number(item.savedAt) < 5.5 * 60 * 60 * 1000);
+    const fresh = (Array.isArray(value) ? value : []).filter(item => item.savedAt && Date.now() - Number(item.savedAt) < 23 * 60 * 60 * 1000);
     if (fresh.length !== (Array.isArray(value) ? value.length : 0)) localStorage.setItem(COMPLETED_EXAM_FILES_KEY, JSON.stringify(fresh));
     return fresh;
   } catch (_) { return []; }
@@ -991,7 +991,7 @@ async function renderPendingUploadsNotice(){
       '<div class="small" id="resumeMsg-' + id + '"></div></div>';
   }).join('');
   const completedHtml = completed.length
-    ? '<div class="small" style="margin-top:10px;">' + completed.length + ' completed exam answer file(s) are saved on this device for the next 5½ hours. Reopen the relevant exam and submit it to attach them.</div>'
+    ? '<div class="small" style="margin-top:10px;">' + completed.length + ' completed exam answer file(s) are saved on this device for the next 23 hours. Reopen the relevant exam and submit it to attach them.</div>'
     : '';
   list.innerHTML = pendingHtml + completedHtml;
 }
