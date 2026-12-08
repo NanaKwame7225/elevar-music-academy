@@ -1388,8 +1388,11 @@ async function uploadLargeFile(file, meta, onProgress, resumeUploadId = null){
   try {
     status = await api('/uploads/status/' + encodeURIComponent(record.uploadId));
   } catch (err) {
-    if (!resumeUploadId || err.status !== 404) throw err;
+    if (err.status !== 404) throw err;
+    // The backend may have expired an old session while its browser receipt
+    // remained locally. Drop that stale receipt and start a clean upload.
     removePendingUpload(record.uploadId);
+    renderPendingUploadsNotice();
     return uploadLargeFile(file, meta, onProgress, null);
   }
 
