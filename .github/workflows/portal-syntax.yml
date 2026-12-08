@@ -1,0 +1,31 @@
+name: Portal syntax checks
+
+on:
+  push:
+    branches:
+      - feature/resumable-tigris-uploads
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  portal-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Extract inline portal script
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path('index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script(?:\s[^>]*)?>([\s\S]*?)</script>', html, flags=re.IGNORECASE)
+          if not scripts:
+              raise SystemExit('No inline script found in index.html')
+          Path('/tmp/elevar-portal-inline.js').write_text('\n'.join(scripts), encoding='utf-8')
+          PY
+      - name: Check portal JavaScript syntax
+        run: node --check /tmp/elevar-portal-inline.js
