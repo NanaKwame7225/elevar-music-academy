@@ -1359,7 +1359,11 @@ async function uploadLargeFile(file, meta, onProgress, resumeUploadId = null){
       contentType: file.type || 'application/octet-stream',
       partSizeHint: init.partSizeHint || MIN_PART_SIZE, createdAt: Date.now()
     };
-    savePendingUpload(record);
+    try { savePendingUpload(record); }
+    catch (_) {
+      api('/uploads/abort', { method: 'POST', body: JSON.stringify({ uploadId: record.uploadId }) }).catch(() => {});
+      throw new Error('This browser could not save upload recovery details. Free some browser storage and try again.');
+    }
   }
 
   let status;
@@ -1379,8 +1383,8 @@ async function uploadLargeFile(file, meta, onProgress, resumeUploadId = null){
 
   if (status.status === 'completed' || status.status === 'completing') {
     const result = await api('/uploads/complete', { method: 'POST', body: JSON.stringify({ uploadId: record.uploadId, parts }) });
-    removePendingUpload(record.uploadId);
     if (meta.kind === 'exam-answer' && result.fileRef) saveCompletedExamFile(meta.examId, meta.questionId, result.fileRef);
+    removePendingUpload(record.uploadId);
     renderPendingUploadsNotice();
     onProgress(1);
     return result;
