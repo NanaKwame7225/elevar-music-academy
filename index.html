@@ -1470,7 +1470,7 @@ async function loadCourses(){
 async function viewCourse(id){
   try {
     const result = await api('/courses/' + id + '/view-url');
-    const mediaUrl = API_BASE.replace(/\\/api$/, '') + result.url;
+    const mediaUrl = API_BASE.replace(/\/api$/, '') + result.url;
     const type = String(result.contentType || '').toLowerCase();
     const modal = document.createElement('div');
     modal.id = 'lessonViewModal';
