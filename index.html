@@ -1328,7 +1328,22 @@ function putChunk(url, blob, onProgress){
 
 // meta = { kind, title, description, level, instrument, ... } — passed to the backend on init.
 // onProgress receives a fraction between 0 and 1.
+async function getUploadFileFingerprint(file){
+  if (!window.crypto || !window.crypto.subtle) return null;
+  const sampleSize = 64 * 1024;
+  const first = new Uint8Array(await file.slice(0, sampleSize).arrayBuffer());
+  const last = new Uint8Array(await file.slice(Math.max(0, file.size - sampleSize)).arrayBuffer());
+  const combined = new Uint8Array(first.length + last.length + 8);
+  combined.set(first, 0);
+  combined.set(last, first.length);
+  const view = new DataView(combined.buffer);
+  view.setUint32(combined.length - 8, file.size >>> 0);
+  view.setUint32(combined.length - 4, Math.floor(file.size / 0x100000000));
+  const digest = new Uint8Array(await window.crypto.subtle.digest('SHA-256', combined));
+  return Array.from(digest).map(value => value.toString(16).padStart(2, '0')).join('');
+}
 async function uploadLargeFile(file, meta, onProgress, resumeUploadId = null){
+  const fingerprint = await getUploadFileFingerprint(file);
   let record = resumeUploadId
     ? readPendingUploads().find(item => item.uploadId === resumeUploadId && item.ownerId === String(currentUser?._id))
     : readPendingUploads().find(item =>
@@ -1344,6 +1359,9 @@ async function uploadLargeFile(file, meta, onProgress, resumeUploadId = null){
   if (record && (record.fileName !== file.name || Number(record.fileSize) !== file.size || Number(record.lastModified) !== Number(file.lastModified))) {
     throw new Error('Select the exact original file to resume this upload.');
   }
+  if (record && record.fingerprint && fingerprint && record.fingerprint !== fingerprint) {
+    throw new Error('The selected file content does not match the original upload. Select the exact original file.');
+  }
 
   if (!record) {
     const init = await api('/uploads/init', {
@@ -1356,7 +1374,7 @@ async function uploadLargeFile(file, meta, onProgress, resumeUploadId = null){
     record = {
       uploadId: init.uploadId, ownerId: String(currentUser?._id), meta,
       fileName: file.name, fileSize: file.size, lastModified: Number(file.lastModified),
-      contentType: file.type || 'application/octet-stream',
+      contentType: file.type || 'application/octet-stream', fingerprint,
       partSizeHint: init.partSizeHint || MIN_PART_SIZE, createdAt: Date.now()
     };
     try { savePendingUpload(record); }
