@@ -1331,7 +1331,15 @@ function putChunk(url, blob, onProgress){
 async function uploadLargeFile(file, meta, onProgress, resumeUploadId = null){
   let record = resumeUploadId
     ? readPendingUploads().find(item => item.uploadId === resumeUploadId && item.ownerId === String(currentUser?._id))
-    : null;
+    : readPendingUploads().find(item =>
+        item.ownerId === String(currentUser?._id) &&
+        item.meta && item.meta.kind === meta.kind &&
+        String(item.meta.examId || '') === String(meta.examId || '') &&
+        String(item.meta.questionId || '') === String(meta.questionId || '') &&
+        String(item.meta.title || '') === String(meta.title || '') &&
+        item.fileName === file.name && Number(item.fileSize) === file.size &&
+        Number(item.lastModified) === Number(file.lastModified)
+      );
   if (resumeUploadId && !record) throw new Error('Saved upload details were not found on this device.');
   if (record && (record.fileName !== file.name || Number(record.fileSize) !== file.size || Number(record.lastModified) !== Number(file.lastModified))) {
     throw new Error('Select the exact original file to resume this upload.');
@@ -1373,6 +1381,7 @@ async function uploadLargeFile(file, meta, onProgress, resumeUploadId = null){
     const result = await api('/uploads/complete', { method: 'POST', body: JSON.stringify({ uploadId: record.uploadId, parts }) });
     removePendingUpload(record.uploadId);
     if (meta.kind === 'exam-answer' && result.fileRef) saveCompletedExamFile(meta.examId, meta.questionId, result.fileRef);
+    renderPendingUploadsNotice();
     onProgress(1);
     return result;
   }
@@ -1391,6 +1400,7 @@ async function uploadLargeFile(file, meta, onProgress, resumeUploadId = null){
     const result = await api('/uploads/complete', { method: 'POST', body: JSON.stringify({ uploadId: record.uploadId, parts }) });
     removePendingUpload(record.uploadId);
     if (meta.kind === 'exam-answer' && result.fileRef) saveCompletedExamFile(meta.examId, meta.questionId, result.fileRef);
+    renderPendingUploadsNotice();
     onProgress(1);
     return result;
   } catch(err){
@@ -1734,6 +1744,7 @@ async function submitExam(e, examId){
       method:'POST', body: JSON.stringify({ answers, fileAnswers })
     });
     clearCompletedExamFiles(examId);
+    renderPendingUploadsNotice();
     showMsg('examSubmitMsg-'+examId, 'Submitted! Check My Grades for your result.', true);
     setTimeout(loadExams, 1200);
   } catch(err){
