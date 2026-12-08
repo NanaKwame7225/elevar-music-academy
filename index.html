@@ -1402,8 +1402,8 @@ async function uploadLargeFile(file, meta, onProgress, resumeUploadId = null){
       report(0);
     }
     const result = await api('/uploads/complete', { method: 'POST', body: JSON.stringify({ uploadId: record.uploadId, parts }) });
-    removePendingUpload(record.uploadId);
     if (meta.kind === 'exam-answer' && result.fileRef) saveCompletedExamFile(meta.examId, meta.questionId, result.fileRef);
+    removePendingUpload(record.uploadId);
     renderPendingUploadsNotice();
     onProgress(1);
     return result;
