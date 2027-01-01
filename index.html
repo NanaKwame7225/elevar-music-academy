@@ -80,6 +80,24 @@ section[id],section{scroll-margin-top:76px}
 @keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.reveal-on-scroll,.hero-content .eyebrow,.hero-content h1,.hero-content>p,.hero-content .actions{opacity:1;transform:none;animation:none;transition:none}}
 
+
+/* Dynamic manager-published academy content */
+.academy-updates{background:#fff;padding:92px 0}
+.updates-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.update-card{overflow:hidden;border:1px solid #e8e4dc;border-radius:18px;background:#fbfaf7;box-shadow:0 12px 32px #171b2d0a;transition:transform .3s,box-shadow .3s}
+.update-card:hover{transform:translateY(-5px);box-shadow:0 20px 42px #171b2d16}
+.update-media{height:215px;background:#171b2d;overflow:hidden}
+.update-media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s}
+.update-card:hover .update-media img{transform:scale(1.05)}
+.update-document{height:100%;display:grid;place-items:center;color:#f0d48e;font:600 2rem var(--serif);background:linear-gradient(135deg,#111626,#303956)}
+.update-copy{padding:22px}
+.update-category{font-size:10px;letter-spacing:.19em;text-transform:uppercase;color:#98752d;font-weight:700}
+.update-copy h3{font:600 1.35rem/1.2 var(--serif);color:#1b2035;margin:9px 0}
+.update-copy p{font-size:13px;color:#6c7080;white-space:pre-wrap}
+.update-link{display:inline-flex;margin-top:9px;color:#856321;font-size:13px;font-weight:700;border-bottom:1px solid #c8a452;padding-bottom:5px}
+@media(max-width:850px){.updates-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.academy-updates{padding:68px 0}.updates-grid{grid-template-columns:1fr}.update-media{height:225px}}
+
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="elevar-theme.css?v=1">
@@ -108,6 +126,7 @@ section[id],section{scroll-margin-top:76px}
 <div class="instrument"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 18h5l4-8 6 28 6-34 6 28 5-14 4 8h2"/></svg><strong>Audio</strong></div>
 </div></div></section>
 <section><div class="container split"><div class="section-head"><div class="eyebrow">A place to belong</div><h2>More than lessons. A musical community.</h2><p>Whether you are taking your first steps or returning to music, Elevar is here to help you discover what you can achieve through practice, patience and encouragement.</p><div class="actions"><a class="btn" href="#contact">Talk to our team</a></div></div><div class="quote-panel"><h3>“The beautiful thing about learning is that nobody can take it away from you.”</h3><p>Start where you are. Bring your curiosity. Let your music grow.</p></div></div></section>
+<section class="academy-updates" id="academyUpdates" hidden><div class="container"><div class="section-head"><div class="eyebrow">What's happening at Elevar</div><h2>News, events & academy updates.</h2><p>Explore the latest announcements, learning opportunities and resources from the academy.</p></div><div class="updates-grid" id="academyUpdatesGrid"></div></div></section>
 <section class="contact" id="contact"><div class="container"><div class="section-head"><div class="eyebrow">Let's get you started</div><h2>Have a question? We're listening.</h2><p>Ask about courses, schedules, registration or anything else. Leave your details and the academy team will follow up.</p></div><div class="contact-grid"><div class="contact-details"><div class="contact-item"><small>Call or message us</small><a href="tel:+233256389149">025 638 9149</a></div><div class="contact-item"><small>WhatsApp enquiries</small><a href="https://wa.me/233256389149" target="_blank" rel="noopener">Message Elevar on WhatsApp ↗</a></div><div class="contact-item"><small>Student access</small><a href="student-portal.html">Open student portal ↗</a></div></div><form class="form" id="enquiryForm"><div class="form-grid"><div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required maxlength="100"></div><div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" autocomplete="tel" required maxlength="30" placeholder="025…"></div></div><div class="form-grid"><div class="field"><label for="email">Email (optional)</label><input id="email" name="email" type="email" autocomplete="email" maxlength="160"></div><div class="field"><label for="topic">Course / enquiry type</label><select id="topic" name="topic"><option value="Piano and keyboard">Piano and keyboard</option><option value="Guitar">Guitar</option><option value="Violin">Violin</option><option value="Drums and percussion">Drums and percussion</option><option value="Voice and vocal training">Voice and vocal training</option><option value="Sound engineering">Sound engineering</option><option value="Fees and registration">Fees and registration</option><option value="Class schedules">Class schedules</option><option value="Other enquiry">Other enquiry</option></select></div></div><div class="field"><label for="message">How can we help?</label><textarea id="message" name="message" required maxlength="2000" placeholder="Tell us a little about what you would like to know…"></textarea></div><button class="btn" id="submitBtn" type="submit">Send enquiry</button><div class="status" id="formStatus" role="status" aria-live="polite"></div><small style="color:#777987">By submitting, you agree that Elevar may contact you about this enquiry using 025 638 9149.</small></form></div></div></section>
 </main>
 <footer class="footer"><div class="container footer-inner"><div>© <span id="year"></span> Elevar Music Academy. All rights reserved.</div><div>Learn · Create · Perform</div></div></footer>
@@ -147,6 +166,29 @@ document.getElementById('enquiryForm').addEventListener('submit',async e=>{
   }),{threshold:.12,rootMargin:'0px 0px -35px 0px'});
   targets.forEach(el=>observer.observe(el));
  }else targets.forEach(el=>el.classList.add('is-visible'));
+})();
+
+
+/* Load manager-published updates so the academy team can maintain this page without code edits. */
+(function(){
+ const section=document.getElementById('academyUpdates'),grid=document.getElementById('academyUpdatesGrid');
+ if(!section||!grid)return;
+ const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const safeLink=value=>{try{const u=new URL(value,location.href);return ['http:','https:','mailto:','tel:'].includes(u.protocol)?u.href:'';}catch(_){return '';}};
+ fetch('https://elevar-backend.onrender.com/api/site-content',{cache:'no-store'})
+  .then(response=>{if(!response.ok)throw new Error('Unable to load academy updates');return response.json();})
+  .then(items=>{
+   if(!Array.isArray(items)||!items.length)return;
+   grid.innerHTML=items.map(item=>{
+    const media=item.mediaUrl?('https://elevar-backend.onrender.com'+item.mediaUrl):'';
+    const isImage=/^image\//.test(item.fileMime||'');
+    const mediaMarkup=media?(isImage?'<div class="update-media"><img src="'+esc(media)+'" alt="'+esc(item.title)+'" loading="lazy"></div>':'<a class="update-media update-document" href="'+esc(media)+'" target="_blank" rel="noopener">View PDF ↗</a>'):'';
+    const link=safeLink(item.ctaUrl);
+    const cta=link&&item.ctaLabel?'<a class="update-link" href="'+esc(link)+'" target="_blank" rel="noopener">'+esc(item.ctaLabel)+' ↗</a>':'';
+    return '<article class="update-card">'+mediaMarkup+'<div class="update-copy"><div class="update-category">'+esc(item.category||'News')+'</div><h3>'+esc(item.title)+'</h3><p>'+esc(item.body||'')+'</p>'+cta+'</div></article>';
+   }).join('');
+   section.hidden=false;
+  }).catch(()=>{ /* Landing page remains fully usable if the API is temporarily unavailable. */ });
 })();
 
 </script>
