@@ -1976,5 +1976,14 @@ wakeAcademyApi();
 setInterval(() => { if (!document.hidden) wakeAcademyApi(); }, 5 * 60 * 1000);
 tryResumeSession();
 </script>
+<script>
+(function(){
+ const registration=document.getElementById('studentRegistration');
+ if(registration && (location.hash==='#studentRegistration' || new URLSearchParams(location.search).get('register')==='1')){
+   registration.open=true;
+   setTimeout(()=>registration.scrollIntoView({behavior:'smooth',block:'start'}),120);
+ }
+})();
+</script>
 </body>
 </html>
