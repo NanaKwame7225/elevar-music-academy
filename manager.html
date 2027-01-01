@@ -1878,10 +1878,10 @@ async function deleteStudent(id, name){
 async function resetStudentPassword(userId){
   const pw = document.getElementById('rpw-'+userId).value;
   const sms = document.getElementById('rsms-'+userId).checked;
-  if (!pw || pw.length < 6){ showMsg('emsg-'+userId, 'Password must be at least 6 characters.'); return; }
+  if (!pw || pw.length < 8){ showMsg('emsg-'+userId, 'Password must be at least 8 characters.'); return; }
   try {
     const data = await api('/auth/reset-password/'+userId, { method:'POST', body: JSON.stringify({ newPassword: pw, notifyBySms: sms }) });
-    showMsg('emsg-'+userId, data.message + (data.temporaryPassword ? ' Temporary password: ' + data.temporaryPassword : ''), true);
+    showMsg('emsg-'+userId, data.message, true);
     document.getElementById('rpw-'+userId).value = '';
   } catch(err){ showMsg('emsg-'+userId, err.message); }
 }
