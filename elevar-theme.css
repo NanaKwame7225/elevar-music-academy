@@ -1,0 +1,140 @@
+/* ELEVAR MUSIC ACADEMY — SHARED VISUAL IDENTITY
+   Applied consistently across public, student, manager and enquiry experiences. */
+:root{
+  --elevar-ink:#171a28;--elevar-night:#090d19;--elevar-navy:#17213a;
+  --elevar-blue:#26385f;--elevar-gold:#d8b35c;--elevar-gold-light:#f0d48e;
+  --elevar-paper:#f6f5f1;--elevar-line:rgba(201,162,75,.24);
+  --elevar-serif:'Fraunces','Playfair Display',Georgia,serif;
+  --elevar-sans:'Inter','DM Sans',Arial,sans-serif;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--elevar-sans)}
+h1,h2,h3,.serif{font-family:var(--elevar-serif)}
+a{transition:color .18s ease}
+button,input,select,textarea{font-family:var(--elevar-sans)}
+:focus-visible{outline:2px solid var(--elevar-gold)!important;outline-offset:3px}
+::selection{background:var(--elevar-gold);color:var(--elevar-night)}
+/* Consistent premium surfaces */
+.panel,.card,.feature,.course,.form,.authcard,.dash-stat,.template{
+  border-radius:18px!important;
+  box-shadow:0 14px 38px rgba(8,13,25,.10);
+}
+.panel,.card,.feature,.course,.form,.authcard,.template{
+  border-color:rgba(201,162,75,.20)!important;
+}
+button,.btn,.btn-primary,.btn-brass,.btn-ghost-light,.nav-cta,.navbtn,.tabbtn{
+  transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+button:hover,.btn:hover,.btn-primary:hover,.btn-brass:hover,.nav-cta:hover{
+  transform:translateY(-1px);
+}
+input,select,textarea{
+  border-radius:11px!important;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--elevar-gold)!important;
+  box-shadow:0 0 0 3px rgba(216,179,92,.15)!important;
+  outline:0!important;
+}
+/* Public landing page */
+body:has(.hero) .hero{
+  background:
+    radial-gradient(ellipse at 78% 40%,rgba(91,120,214,.28),transparent 32rem),
+    radial-gradient(ellipse at 12% 90%,rgba(216,179,92,.16),transparent 25rem),
+    linear-gradient(125deg,#080c17,#18223c 54%,#293655);
+}
+body:has(.hero) .hero h1{letter-spacing:-.045em}
+body:has(.hero) .feature,body:has(.hero) .course{
+  border:1px solid rgba(201,162,75,.20);
+  box-shadow:0 14px 34px rgba(14,19,35,.07);
+}
+body:has(.hero) .feature:hover,body:has(.hero) .course:hover{
+  transform:translateY(-4px);box-shadow:0 20px 42px rgba(14,19,35,.13);
+}
+body:has(.hero) .contact .form{
+  border:1px solid rgba(216,179,92,.35);
+}
+/* Manager and student authentication + workspace */
+header.top{
+  background:linear-gradient(110deg,#080c17 0%,#1b2949 54%,#101522 100%);
+  border-bottom:1px solid rgba(216,179,92,.48);
+}
+.authcard{
+  border:1px solid rgba(216,179,92,.32)!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.26)!important;
+}
+.btn-primary{
+  border-radius:11px!important;
+  background:linear-gradient(120deg,#17213a,#26385f)!important;
+  box-shadow:0 8px 22px rgba(17,26,48,.18);
+}
+.btn-primary:hover{background:linear-gradient(120deg,#26385f,#344b79)!important}
+.btn-brass,.btn.gold,.btn.primary.gold{
+  border-radius:11px!important;
+  background:linear-gradient(135deg,var(--elevar-gold-light),var(--elevar-gold))!important;
+  color:#171a28!important;
+}
+.navbtn{border-radius:12px!important}
+.card,.dash-stat{
+  border-radius:18px!important;
+  border-color:rgba(201,162,75,.24)!important;
+}
+.welcome-band{
+  border-radius:20px!important;
+  box-shadow:0 20px 48px rgba(0,0,0,.28)!important;
+}
+/* Enquiry desk — bring the standalone page into the same academy design */
+body:has(.top h1){
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at 10% 0%,rgba(91,120,214,.22),transparent 32rem),
+    radial-gradient(ellipse at 92% 85%,rgba(201,162,75,.13),transparent 28rem),
+    linear-gradient(135deg,#0a0e1a,#17213a 55%,#101522);
+  color:#f5f3ee;
+}
+body:has(.top h1) .top{
+  padding:26px max(4vw,20px);
+  background:linear-gradient(110deg,#080c17,#1b2949 58%,#101522);
+  border-bottom:1px solid rgba(216,179,92,.48);
+  box-shadow:0 12px 35px rgba(0,0,0,.28);
+}
+body:has(.top h1) .top h1{font:600 clamp(25px,3vw,36px)/1.15 var(--elevar-serif);letter-spacing:-.5px}
+body:has(.top h1) .top p{color:#c8cee0}
+body:has(.top h1) .wrap{width:min(1440px,94%);margin:30px auto 64px}
+body:has(.top h1) .bar{padding:15px 18px;border:1px solid rgba(216,179,92,.2);border-radius:16px;background:rgba(255,255,255,.06);backdrop-filter:blur(12px)}
+body:has(.top h1) .panel{
+  padding:clamp(18px,2vw,28px);
+  background:linear-gradient(145deg,#fbfaf7,#eeedf2);
+  color:#202231;border:1px solid rgba(216,179,92,.28);
+  border-radius:18px;box-shadow:0 18px 45px rgba(0,0,0,.2);
+}
+body:has(.top h1) .panel h2{font:600 22px var(--elevar-serif);color:#18213a}
+body:has(.top h1) .muted{color:#6c7080}
+body:has(.top h1) .btn,body:has(.top h1) select{
+  border-radius:11px;padding:11px 16px;border:1px solid #d8d9e1;
+}
+body:has(.top h1) .btn.primary{
+  background:linear-gradient(120deg,#17213a,#2a3b62);color:#fff;border-color:#26385f;
+}
+body:has(.top h1) .btn.gold{
+  background:linear-gradient(135deg,#f0d48e,#d8b35c);color:#171a28;border-color:#d8b35c;
+}
+body:has(.top h1) .btn.danger{border-radius:11px}
+body:has(.top h1) .item{padding:17px 0;border-bottom:1px solid #e6e2d9}
+body:has(.top h1) .item .tag{padding:5px 9px;border-radius:30px;background:#f5f0e3;color:#8b6b28}
+body:has(.top h1) .field input,body:has(.top h1) .field textarea,body:has(.top h1) .field select{
+  padding:12px 14px;border:1px solid #d9dbe3;background:#fff;color:#202231;
+}
+body:has(.top h1) .template{background:#f8f7f3;border:1px solid #e3dfd4;padding:17px}
+body:has(.top h1) .status{color:#26724f}
+body:has(.top h1) .empty{padding:38px 18px;color:#6c7080}
+@media(max-width:760px){
+  body:has(.top h1) .wrap{width:94%;margin:18px auto 42px}
+  body:has(.top h1) .bar{padding:12px;align-items:stretch}
+  body:has(.top h1) .tabs{width:100%}
+  body:has(.top h1) .tabs .btn{flex:1}
+  body:has(.top h1) .bar>.row{width:100%}
+  body:has(.top h1) .bar>.row>*{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
