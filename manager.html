@@ -137,8 +137,7 @@
   }
   .tabbar{ display:flex; gap:0; margin-bottom:20px; border-bottom:1px solid rgba(33,26,21,0.14); }
   .tabbtn{
-    flex:1; background:none; border:none; padding:10px 0; font-size:13.5px; font-weight:600;
-    color: var(--ink-soft); border-bottom:2px solid transparent; letter-spacing:0.2px;
+    flex:1; background:none; border:none; padding:10px 0; font-size:13.5px; font-weight:600;    color: var(--ink-soft); border-bottom:2px solid transparent; letter-spacing:0.2px;
   }
   .tabbtn.active{ color: var(--curtain); border-bottom-color: var(--brass); }
   .field{ margin-bottom:13px; }
@@ -277,8 +276,7 @@
   .dash-note{font-size:12px;color:var(--ink-soft)}
   .dash-columns{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:start}
   .dash-activity{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid rgba(27,29,42,.08)}
-  .dash-activity:last-child{border-bottom:0}.dash-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--gold);margin-top:5px;box-shadow:0 0 0 4px rgba(201,162,75,.13)}
-  .dash-activity strong{display:block;font-size:13px}.dash-activity small{color:var(--ink-soft);font-size:11px}
+  .dash-activity:last-child{border-bottom:0}.dash-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--gold);margin-top:5px;box-shadow:0 0 0 4px rgba(201,162,75,.13)}  .dash-activity strong{display:block;font-size:13px}.dash-activity small{color:var(--ink-soft);font-size:11px}
   .dash-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.dash-shortcuts button{width:auto}
   @media(max-width:850px){.dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-columns{grid-template-columns:1fr}}
   @media(max-width:420px){.dash-grid{gap:8px}.dash-stat{padding:13px}.dash-label{font-size:9px;letter-spacing:1px}}
@@ -417,8 +415,7 @@
   .hero .eyebrow{display:inline-flex;align-items:center;gap:10px;padding:8px 13px;border:1px solid rgba(228,192,110,.45);border-radius:999px;background:rgba(201,162,75,.1);}
   .hero .eyebrow::before{content:"♫";font-size:18px;color:var(--gold-bright);}
   .hero h1{font-size:clamp(2.6rem,5.6vw,4.8rem);max-width:660px;line-height:.99;text-shadow:0 5px 28px rgba(0,0,0,.22);}
-  .hero p{font-size:16px;max-width:48ch;}
-  .hero .staff{height:82px;max-width:500px;margin-top:38px!important;}
+  .hero p{font-size:16px;max-width:48ch;}  .hero .staff{height:82px;max-width:500px;margin-top:38px!important;}
   .hero .staff .line{background:rgba(228,192,110,.38);}
   .authcard{position:relative;z-index:3;backdrop-filter:blur(12px);border:1px solid rgba(228,192,110,.55);box-shadow:0 28px 90px rgba(0,0,0,.48);}
   .welcome-band{
@@ -557,8 +554,7 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
 .panel-title h2,.panel-title h3{color:#f4f3f7}
 .panel-title .sub{color:#c4cde9}
 .card,.dash-stat{
-  width:100%;max-width:none;border:1px solid rgba(173,193,252,.22);
-  background:linear-gradient(145deg,rgba(248,248,252,.98),rgba(231,235,248,.97));
+  width:100%;max-width:none;border:1px solid rgba(173,193,252,.22);  background:linear-gradient(145deg,rgba(248,248,252,.98),rgba(231,235,248,.97));
   box-shadow:0 12px 30px rgba(0,0,0,.18);border-radius:16px
 }
 .card{padding:clamp(18px,2vw,28px);margin-bottom:18px}
@@ -697,8 +693,7 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
 <main class="app-main" id="elevarMain">
   <section class="welcome-band" id="welcomeBand" aria-live="polite"><div><div class="welcome-kicker">Elevar Music Academy</div><h2>Welcome to your music journey</h2><p>Every practice session is a step towards your next great performance.</p></div></section>
 
-  <div id="viewDashboard" class="view">
-    <div class="panel-title"><div><h2 class="serif">Academy overview</h2><div class="sub">Your daily control room</div></div><button class="btn-outline" type="button" onclick="loadDashboard()">Refresh overview</button></div>
+  <div id="viewDashboard" class="view">    <div class="panel-title"><div><h2 class="serif">Academy overview</h2><div class="sub">Your daily control room</div></div><button class="btn-outline" type="button" onclick="loadDashboard()">Refresh overview</button></div>
     <div class="dash-grid">
       <div class="dash-stat"><div class="dash-label">Total students</div><div class="dash-value" id="dashTotalStudents">—</div><div class="dash-note">All student accounts</div></div>
       <div class="dash-stat"><div class="dash-label">Active learners</div><div class="dash-value" id="dashActiveStudents">—</div><div class="dash-note">Approved and enrolled</div></div>
@@ -837,8 +832,7 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
         <div class="row2"><div class="field"><label>Phone</label><input id="trainerPhone" required></div><div class="field"><label>Assigned course</label><select id="trainerInstrument" required><option>Piano</option><option>Drums</option><option>Bass Guitar</option><option>Lead Guitar</option><option>Trumpet</option><option>Saxophone</option><option>Sound Engineering</option></select></div></div>
         <div class="field"><label>Trainer bio (optional)</label><textarea id="trainerBio"></textarea></div>
         <button class="btn-brass" type="submit">Create profile & generate private link</button><div id="trainerCreateMsg"></div>
-      </form>
-    </div><div id="trainersList"></div>
+      </form>    </div><div id="trainersList"></div>
   </div>
 
   <div id="viewSMS" class="view hidden">
@@ -852,6 +846,20 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
     </div>
     <div class="card"><h3>Recent SMS activity</h3><div id="smsHistory">No history loaded.</div></div>
   </div>
+  <div id="viewSMSNumbers" class="view hidden">
+    <div class="panel-title"><div><h2 class="serif">Enquiry Alert Numbers</h2><div class="sub">Manage where your new-enquiry SMS alerts are delivered</div></div><button class="btn-outline" type="button" onclick="loadManagerSmsNumbers()">Refresh</button></div>
+    <div class="card">
+      <h3>Your alert destinations</h3>
+      <p class="small">Add multiple phone numbers for new website enquiries. Remove any number whenever you choose. These settings affect only your manager account.</p>
+      <form onsubmit="return addManagerSmsNumber(event)" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+        <div class="field" style="flex:1;min-width:220px;margin:0"><label>New phone number</label><input type="tel" id="managerSmsNumberInput" placeholder="e.g. 0256389149" required></div>
+        <button class="btn-brass" type="submit" id="managerSmsAddBtn">Add number</button>
+      </form>
+      <div id="managerSmsNumbersMsg"></div>
+      <div id="managerSmsNumbersList" style="margin-top:16px">Loading your alert numbers…</div>
+    </div>
+  </div>
+
   <div id="viewAccount" class="view hidden">
     <div class="panel-title"><h2 class="serif">My Account</h2></div>
     <div class="card" style="max-width:460px;">
@@ -977,8 +985,7 @@ function switchTab(tab){
   document.getElementById('tabRegisterBtn').classList.toggle('active', tab==='register');
   document.getElementById('loginForm').classList.toggle('hidden', tab!=='login');
   document.getElementById('registerForm').classList.toggle('hidden', tab!=='register');
-}
-function formatSize(bytes){
+}function formatSize(bytes){
   if (bytes >= 1024**4) return (bytes/1024**4).toFixed(2) + ' TB';
   if (bytes >= 1024**3) return (bytes/1024**3).toFixed(2) + ' GB';
   if (bytes >= 1024**2) return (bytes/1024**2).toFixed(1) + ' MB';
@@ -1117,8 +1124,7 @@ function enterApp(){
     welcomeBand.innerHTML = '<div><div class="welcome-kicker">' +
       (isManagerWelcome ? 'Academy control room' : 'Your musical journey') +
       '</div><h2>Welcome back, ' + smsEscape(firstName) + '.</h2><p>' +
-      (isManagerWelcome
-        ? 'Lead with purpose. Keep every lesson, learner and performance in harmony.'
+      (isManagerWelcome        ? 'Lead with purpose. Keep every lesson, learner and performance in harmony.'
         : 'Your next breakthrough begins with practice. Explore your lessons and keep the music moving.') +
       '</p></div>';
   }
@@ -1133,6 +1139,7 @@ function enterApp(){
     ${isManager ? '<button class="navbtn" onclick="goView(\'Students\')">Students</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Trainers\')">Trainers</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'SMS\')">SMS Centre</button>' : ''}
+    ${isManager ? '<button class="navbtn" onclick="goView(\'SMSNumbers\')">Enquiry Alert Numbers</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Grading\')">Grade Submissions</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Appearance\')">Appearance</button>' : ''}
     ${isManager ? '<button class="navbtn" onclick="goView(\'Storage\')">Storage Audit</button>' : ''}
@@ -1190,6 +1197,7 @@ function goView(name){
   if (name==='Students') loadStudents();
   if (name==='Trainers') loadTrainers();
   if (name==='SMS') loadSmsAudience();
+  if (name==='SMSNumbers') loadManagerSmsNumbers();
   if (name==='Grading') loadGrading();
   if (name==='Appearance') loadAppearanceForm();
   if (name==='Account') { /* static form, nothing to load */ }
@@ -1257,8 +1265,7 @@ async function uploadLargeFile(file, meta, onProgress){
   // GridFS receives ordered 8 MiB chunks through the authenticated academy API.
   const partSize = init.partSizeHint || MIN_PART_SIZE;
   const totalParts = Math.ceil(file.size / partSize);
-  const parts = [];
-  let uploadedBytes = 0;
+  const parts = [];  let uploadedBytes = 0;
   const report = current => onProgress(Math.min(1, (uploadedBytes + current) / Math.max(1, file.size)));
 
   try {
@@ -1397,8 +1404,7 @@ async function loadCourses(){
       `;
     }).join('');
   } catch(err){ list.innerHTML = `<div class="msg err">${err.message}</div>`; }
-}
-// Downloads are authorized by the API and streamed from GridFS.
+}// Downloads are authorized by the API and streamed from GridFS.
 async function downloadCourse(id){
   try {
     const result = await api('/courses/' + id + '/download-url');
@@ -1537,8 +1543,7 @@ async function createExam(e){
 async function loadExams(){
   const list = document.getElementById('examsList');
   list.innerHTML = '<div class="empty">Loading…</div>';
-  try {
-    const exams = await api('/exams');
+  try {    const exams = await api('/exams');
     if (!exams.length){ list.innerHTML = '<div class="empty"><div class="eyebrow">No exams yet</div>Check back once your instructor publishes one.</div>'; return; }
 
     let mySubs = [];
@@ -1677,8 +1682,7 @@ async function loadApprovals(){
           <button class="btn-danger" onclick="rejectUser('${u._id}')">Reject</button>
         </div>
         ${u.role === 'student' ? `
-          <div class="row2" style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px; margin-top:12px; align-items:end;">
-            <div class="field" style="margin:0;"><label>Level</label>
+          <div class="row2" style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px; margin-top:12px; align-items:end;">            <div class="field" style="margin:0;"><label>Level</label>
               <select id="lvl-${u._id}">${['Beginner','Intermediate','Advanced'].map(l=>`<option ${l===u.level?'selected':''}>${l}</option>`).join('')}</select>
             </div>
             <div class="field" style="margin:0;"><label>Course</label>
@@ -1817,8 +1821,7 @@ async function loadStudents(){
                 <div class="meta">${s.email} · ${s.phone}</div>
               </div>
               <div style="display:flex; gap:6px;">
-                <button class="btn-outline" onclick="toggleStudentEdit('${s._id}')">Edit</button>
-                <button class="btn-danger" onclick="deleteStudent('${s._id}','${s.name.replace(/'/g,"\\'")}')">Delete</button>
+                <button class="btn-outline" onclick="toggleStudentEdit('${s._id}')">Edit</button>                <button class="btn-danger" onclick="deleteStudent('${s._id}','${s.name.replace(/'/g,"\\'")}')">Delete</button>
               </div>
             </div>
             <div id="edit-${s._id}" class="hidden" style="margin-top:12px; border-top:1px solid rgba(25,26,34,0.1); padding-top:12px;">
@@ -1881,6 +1884,41 @@ async function resetStudentPassword(userId){
     showMsg('emsg-'+userId, data.message + (data.temporaryPassword ? ' Temporary password: ' + data.temporaryPassword : ''), true);
     document.getElementById('rpw-'+userId).value = '';
   } catch(err){ showMsg('emsg-'+userId, err.message); }
+}
+
+/* ---------- manager enquiry SMS destinations ---------- */
+async function loadManagerSmsNumbers(){
+  const list=document.getElementById('managerSmsNumbersList');
+  if(!list)return;
+  list.textContent='Loading your alert numbers…';
+  try{
+    const data=await api('/auth/manager/sms-numbers');
+    const numbers=Array.isArray(data.numbers)?data.numbers:[];
+    list.innerHTML=numbers.length?numbers.map(number=>'<div class="card-row" style="padding:10px 0;border-bottom:1px solid rgba(25,26,34,.12);align-items:center"><strong>'+smsEscape(number)+'</strong><button class="btn-danger" type="button" onclick="removeManagerSmsNumber(\''+smsEscape(number)+'\')">Remove</button></div>').join(''):'<div class="empty">No enquiry alert numbers are saved on this account yet.</div>';
+  }catch(err){list.innerHTML='<div class="msg err">'+smsEscape(err.message)+'</div>';}
+}
+async function addManagerSmsNumber(event){
+  event.preventDefault();
+  const input=document.getElementById('managerSmsNumberInput');
+  const button=document.getElementById('managerSmsAddBtn');
+  const number=input.value.trim();
+  button.disabled=true;
+  try{
+    await api('/auth/manager/sms-numbers',{method:'POST',body:JSON.stringify({number})});
+    input.value='';
+    showMsg('managerSmsNumbersMsg','Number added to your enquiry alerts.',true);
+    await loadManagerSmsNumbers();
+  }catch(err){showMsg('managerSmsNumbersMsg',err.message);}
+  finally{button.disabled=false;}
+  return false;
+}
+async function removeManagerSmsNumber(number){
+  if(!confirm('Remove '+number+' from your enquiry alert destinations?'))return;
+  try{
+    await api('/auth/manager/sms-numbers',{method:'DELETE',body:JSON.stringify({number})});
+    showMsg('managerSmsNumbersMsg','Number removed from your enquiry alerts.',true);
+    await loadManagerSmsNumbers();
+  }catch(err){showMsg('managerSmsNumbersMsg',err.message);}
 }
 
 /* ---------- change own password (any user) ---------- */
@@ -1957,8 +1995,7 @@ function collectThemeFromForm(){
     accentBright: document.getElementById('col_accentBright').value,
     metallic: document.getElementById('col_metallic').value,
     ivory: document.getElementById('col_ivory').value
-  };
-}
+  };}
 function applyPreset(name){
   const p = PRESETS[name];
   const idMap = { curtain:'col_curtain', curtainDeep:'col_curtainDeep', accent:'col_accent', accentBright:'col_accentBright', metallic:'col_metallic', ivory:'col_ivory' };
