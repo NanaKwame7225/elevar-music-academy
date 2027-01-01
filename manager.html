@@ -2080,7 +2080,7 @@ async function loadWebsiteContent(){
   if(!items.length){box.innerHTML='<div class="empty">No landing page content has been added yet. Use the form above to publish the first update.</div>';return;}
   box.innerHTML=items.map(item=>{
    const id=smsEscape(item.id),title=smsEscape(item.title),body=smsEscape(item.body||''),cat=smsEscape(item.category||'News');
-   const media=item.mediaUrl?'<a href="'+API_BASE+item.mediaUrl+'" target="_blank" rel="noopener">Open uploaded file: '+smsEscape(item.fileName||'attachment')+'</a>':'No attachment';
+   const media=item.mediaUrl?'<a href="'+API_BASE.replace(/\\/api$/,'')+item.mediaUrl+'" target="_blank" rel="noopener">Open uploaded file: '+smsEscape(item.fileName||'attachment')+'</a>':'No attachment';
    return '<article class="card" style="margin-bottom:12px"><div class="card-row"><div style="min-width:0;flex:1"><span class="badge level">'+cat+'</span><span class="badge '+(item.published?'status-graded':'status-pending')+'">'+(item.published?'Visible on website':'Hidden')+'</span><h3 style="margin-top:10px">'+title+'</h3><p class="small" style="white-space:pre-wrap">'+body+'</p><div class="small">'+media+'</div></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn-outline" type="button" onclick="editWebsiteContent(\''+id+'\')">Edit</button><button class="btn-outline" type="button" onclick="toggleWebsiteContent(\''+id+'\','+(!item.published)+')">'+(item.published?'Hide':'Publish')+'</button><button class="btn-danger" type="button" onclick="deleteWebsiteContent(\''+id+'\')">Delete</button></div></div></article>';
   }).join('');
   window.websiteContentCache=items;
