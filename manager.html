@@ -1001,7 +1001,14 @@ async function api(path, options = {}) {
   if (options.body && !(options.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
-  const res = await fetch(API_BASE + path, { ...options, headers });
+  let res;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    res = await fetch(API_BASE + path, { ...options, headers });
+    if (res.status !== 503 || attempt === 3) break;
+    // A 503 from the API startup gate is explicitly retryable and guarantees
+    // the request has not reached a route handler or changed any records.
+    await new Promise(resolve => setTimeout(resolve, 1000 * (2 ** attempt)));
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { const error = new Error(data.error || 'Request failed'); error.status = res.status; throw error; }
   return data;
