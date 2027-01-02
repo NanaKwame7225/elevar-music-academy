@@ -668,12 +668,14 @@ header.top{position:relative;z-index:2;width:100%;background:linear-gradient(90d
 
         <!-- REGISTER -->
         <form id="registerForm" class="hidden" onsubmit="return handleRegister(event)">
-                    <div class="field"><label>Full name</label><input type="text" id="regName" required></div>
-          <div class="field"><label>Email</label><input type="email" id="regEmail" required></div>
-          <div class="field"><label>Phone (for SMS updates)</label><input type="tel" id="regPhone" placeholder="0557366229" required></div>
-          <div class="field"><label>Password</label><input type="password" id="regPassword" required minlength="6"></div>
-          <button class="btn-primary" type="submit">Request account</button>
-          <div class="small" style="margin-top:8px;">Manager access requests remain pending until approved by an existing manager. For a brand-new academy, the first manager account must be provisioned securely by the academy owner.</div>
+          <h3 style="margin-top:0;">First manager setup</h3>
+          <p class="small">Create the academy's first manager account using the one-time setup code supplied by the academy owner. This setup closes automatically after the first manager is created.</p>
+          <div class="field"><label>One-time setup code</label><input type="password" id="regBootstrapCode" required autocomplete="off"></div>
+          <div class="field"><label>Full name</label><input type="text" id="regName" required autocomplete="name"></div>
+          <div class="field"><label>Manager email</label><input type="email" id="regEmail" required autocomplete="email"></div>
+          <div class="field"><label>Phone (for SMS updates)</label><input type="tel" id="regPhone" placeholder="0557366229" required autocomplete="tel"></div>
+          <div class="field"><label>New password (at least 8 characters)</label><input type="password" id="regPassword" required minlength="8" autocomplete="new-password"></div>
+          <button class="btn-primary" type="submit">Create manager account and sign in</button>
           <div id="registerMsg"></div>
         </form>
       </div>
@@ -1085,22 +1087,28 @@ async function handleLogin(e){
 }
 async function handleRegister(e){
   e.preventDefault();
+  const submit = e.target.querySelector('button[type=submit]');
+  if (submit) { submit.disabled = true; submit.textContent = 'Creating secure manager account…'; }
   try {
-    const role = 'manager';
-    const payload = {
-      name: document.getElementById('regName').value,
-      email: document.getElementById('regEmail').value,
-      phone: document.getElementById('regPhone').value,
-      password: document.getElementById('regPassword').value,
-      role
-    };
-    const data = await api('/auth/register', {
+    const data = await api('/auth/bootstrap-manager', {
       method:'POST',
-      body: JSON.stringify(payload)
+      body: JSON.stringify({
+        bootstrapCode: document.getElementById('regBootstrapCode').value.trim(),
+        name: document.getElementById('regName').value.trim(),
+        email: document.getElementById('regEmail').value.trim(),
+        phone: document.getElementById('regPhone').value.trim(),
+        password: document.getElementById('regPassword').value
+      })
     });
-    showMsg('registerMsg', data.message, true);
-    document.getElementById('registerForm').reset();
-  } catch(err){ showMsg('registerMsg', err.message); }
+    authToken = data.token;
+    currentUser = data.user;
+    localStorage.setItem(AUTH_STORAGE_KEY, authToken);
+    enterApp();
+  } catch(err){
+    showMsg('registerMsg', err.message);
+  } finally {
+    if (submit) { submit.disabled = false; submit.textContent = 'Create manager account and sign in'; }
+  }
   return false;
 }
 function logout(){
